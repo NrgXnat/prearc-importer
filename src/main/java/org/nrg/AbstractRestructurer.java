@@ -1,0 +1,91 @@
+/**
+ * $Id: AbstractRestructurer.java,v 1.7.4.1 2008/01/07 19:40:10 karchie Exp $
+ * Copyright (c) 2007,2008 Washington University
+ */
+package org.nrg;
+
+import java.io.File;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedList;
+import java.util.Map;
+import java.util.Stack;
+
+/**
+ * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ */
+public abstract class AbstractRestructurer implements Restructurer {
+  private final ConcreteStatusPublisher publisher = new ConcreteStatusPublisher();
+
+  protected final void publishStatus(final Object o, final String message) {
+    publisher.publish(new StatusMessage(o, StatusMessage.Status.PROCESSING, message));
+  }
+
+  protected final void publishWarning(final Object o, final String message) {
+    publisher.publish(new StatusMessage(o, StatusMessage.Status.WARNING, message));
+  }
+
+  protected final void publishFailure(final Object o, final String message) {
+    publisher.publish(new StatusMessage(o, StatusMessage.Status.FAILED, message));
+  }
+
+  protected final void publishSuccess(final Object o, final String message) {
+    publisher.publish(new StatusMessage(o, StatusMessage.Status.COMPLETED, message));
+  }
+
+  public final void addStatusListener(final StatusListener l) {
+    publisher.addStatusListener(l);
+  }
+
+  public final void removeStatusListener(final StatusListener l) {
+    publisher.removeStatusListener(l);
+  }
+
+  public final Iterator<Map.Entry<File,String>> iterator() {
+    return getSessionModality().entrySet().iterator();
+  }
+  
+  /**
+   * Walk through the directory trees starting at roots.  Remove all empty
+   * directories, so that if the tree contains no regular files, all the
+   * directories (including root) will be removed.
+   * @param roots Root directories of tree to be pruned
+   */
+  public static final Collection<File> pruneDirectoryTree(final File...roots) {
+    final Collection<File> processed = new HashSet<File>();
+    final Collection<File> remaining = new LinkedList<File>();
+
+    final Stack<File> stack = new Stack<File>();
+    for (final File root : roots)
+      stack.push(root);
+
+    while (!stack.empty()) {
+      final File dir = stack.peek();
+      if (dir.isDirectory()) {
+	final File[] files = dir.listFiles();
+	if (files.length == 0) {
+	  // Directory is empty: delete it and move on.
+	  dir.delete();
+	} else for (final File f : files) {
+	  // Directory has some contents; if any of them are subdirectories,
+	  // push them onto the stack.
+	  if (f.isDirectory() && !processed.contains(dir))
+	    stack.push(f);
+	  else
+	    remaining.add(f);
+	}
+
+	// If no subdirs were added to the stack, we're done with this directory.
+	if (dir.equals(stack.peek()))
+	  stack.pop();
+      } else {
+	remaining.add(dir);
+	stack.pop();
+      }
+
+      processed.add(dir);
+    }
+    return remaining;
+  }
+}

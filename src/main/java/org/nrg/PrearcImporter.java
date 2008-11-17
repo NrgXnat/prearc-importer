@@ -338,7 +338,7 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
     for (final File td : tmpDirs) {
       final Delete delete = new Delete();
       delete.setProject(antProject);
-      delete.setFile(td);
+      delete.setDir(td);
       delete.execute();
     }
     

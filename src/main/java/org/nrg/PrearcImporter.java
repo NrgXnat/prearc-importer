@@ -7,6 +7,7 @@ package org.nrg;
 import java.io.File;
 import java.io.FileFilter;
 import java.io.IOException;
+import java.io.Writer;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -31,6 +32,7 @@ import org.dom4j.io.SAXReader;
 import org.nrg.dcm.xnat.CTSessionBuilder;
 import org.nrg.dcm.xnat.MRSessionBuilder;
 import org.nrg.dcm.xnat.ProjectAttrDef;
+import org.nrg.dcm.xnat.SessionBuilder;
 import org.nrg.ecat.ECATVar;
 import org.nrg.ecat.xnat.PETSessionBuilder;
 import org.slf4j.Logger;
@@ -141,10 +143,10 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
     public boolean unpack(final File f, final File dest) {
       final String name = f.getName();
       for (Map.Entry<String,Unpacker> me : unpackers.entrySet()) {
-	if (name.endsWith(me.getKey())) {
-	  me.getValue().unpack(f, dest);
-	  return true;
-	}
+        if (name.endsWith(me.getKey())) {
+          me.getValue().unpack(f, dest);
+          return true;
+        }
       }
       return false;
     }
@@ -200,33 +202,33 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
       return;
     }
     tmpDirs.add(tmpDir);
-    
+
     for (File dir = dirs.poll(); dir != null; dir = dirs.poll()) {
       // For all regular files, uncompress if compressed.
       // If the file is archived, extract into a temporary directory
       // and add it to the imports list.
       for (final File f : dir.isDirectory()
-	  ? dir.listFiles(isFileFilter) : new File[]{dir} ) {
-	log.debug("checking inbox file " + f);
-	if (ud.unpack(f, tmpDir)) {
-	  log.debug("extracted and removed " + f);
-	  f.delete();
-	  dirs.add(tmpDir);
-	  importFiles.add(tmpDir);
-	  try {
-	    tmpDir = createTmpDir("prearc-unpack", "");
-	  } catch (IOException e) {
-	    log.error("unable to create temporary directory for unpacking", e);
-	    publishFailure(root, "unable to open temporary directory for unpacking: " + e.getMessage());
-	    return;
-	  }
-	  tmpDirs.add(tmpDir);
-	}
+          ? dir.listFiles(isFileFilter) : new File[]{dir} ) {
+        log.debug("checking inbox file " + f);
+        if (ud.unpack(f, tmpDir)) {
+          log.debug("extracted and removed " + f);
+          f.delete();
+          dirs.add(tmpDir);
+          importFiles.add(tmpDir);
+          try {
+            tmpDir = createTmpDir("prearc-unpack", "");
+          } catch (IOException e) {
+            log.error("unable to create temporary directory for unpacking", e);
+            publishFailure(root, "unable to open temporary directory for unpacking: " + e.getMessage());
+            return;
+          }
+          tmpDirs.add(tmpDir);
+        }
       }
 
       // Now add all subdirectories to the list and continue.
       if (dir.isDirectory())
-	dirs.addAll(Arrays.asList(dir.listFiles(isDirectoryFilter)));
+        dirs.addAll(Arrays.asList(dir.listFiles(isDirectoryFilter)));
     }
     assert dirs.isEmpty();
 
@@ -248,23 +250,37 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
     for (final Map.Entry<File,String> sme : dicom) {
       final File sessionDir = sme.getKey();
       final String modality = sme.getValue();
+      final Writer writer;
+      try {
+        writer = SessionBuilder.getLockedWriter(sessionDir, XML_SUFFIX);
+      } catch (IOException e) {
+        publishFailure(sessionDir, "Unable to open session writer: " + e.getMessage());
+        continue;
+      }
       if ("MR".equals(modality)) {
-	publishStatus(root, "creating XML for DICOM session " + sessionDir.getName());
-	new MRSessionBuilder(sessionDir, new File(sessionDir.getPath() + XML_SUFFIX),
-	    new ProjectAttrDef.Constant(project)).run();
+        publishStatus(root, "creating XML for DICOM session " + sessionDir.getName());
+        new MRSessionBuilder(sessionDir, writer, new ProjectAttrDef.Constant(project)).run();
       } else if ("CT".equals(modality)) {
-	publishStatus(root, "creating XML for DICOM CT session " + sessionDir.getName());
-	new CTSessionBuilder(sessionDir, new File(sessionDir.getPath() + XML_SUFFIX),
-	    new ProjectAttrDef.Constant(project)).run();
+        publishStatus(root, "creating XML for DICOM CT session " + sessionDir.getName());
+        new CTSessionBuilder(sessionDir, writer, new ProjectAttrDef.Constant(project)).run();
       } else {
-	publishFailure(sessionDir, "unable to build session XML for modality " + modality + "; ignoring");
+        try { writer.close(); } catch (IOException e) { log.error("unable to close log", e); }
+
+        publishFailure(sessionDir, "unable to build session XML for modality " + modality + "; ignoring");
       }
     }
     for (final Map.Entry<File,String> sme : ecat) {	// all ECAT sessions are PET
       final File sessionDir = sme.getKey();
       assert "PET".equals(sme.getValue());
       publishStatus(root, "creating XML for ECAT session " + sessionDir.getName());
-      new PETSessionBuilder(sessionDir, new File(sessionDir.getPath() + XML_SUFFIX), project).run();
+      final Writer writer;
+      try {
+        writer = SessionBuilder.getLockedWriter(sessionDir, XML_SUFFIX);
+      } catch (IOException e) {
+        publishFailure(sessionDir, "Unable to open session writer: " + e.getMessage());
+        continue;
+      }
+      new PETSessionBuilder(sessionDir, writer, project).run();
     }
 
 
@@ -273,67 +289,67 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
     dirs.addAll(importFiles);
     for (File dir = dirs.poll(); dir != null; dir = dirs.poll()) {
       if (!dir.isDirectory())
-	continue;
+        continue;
 
       log.debug("looking for IMA files in " + dir);
 
       if (dir.listFiles(isIMAFileFilter).length > 0) {
-	// This is an IMA data RAW directory; try to build a session XML.
-	log.debug("trying to build IMA session for " + dir);
-	final File xmlFile = buildIMASessionXML(dir);
-	if (xmlFile != null) {
-	  publishStatus(xmlFile, "found IMA study");
+        // This is an IMA data RAW directory; try to build a session XML.
+        log.debug("trying to build IMA session for " + dir);
+        final File xmlFile = buildIMASessionXML(dir);
+        if (xmlFile != null) {
+          publishStatus(xmlFile, "found IMA study");
 
-	  // Load the XML file into a document
-	  final SAXReader reader = new SAXReader();
-	  Document sessionXML;
-	  try {
-	    sessionXML = reader.read(xmlFile);
-	  } catch (DocumentException e) {
-	    publishFailure(xmlFile, e.getMessage());
-	    continue;
-	  }
+          // Load the XML file into a document
+          final SAXReader reader = new SAXReader();
+          Document sessionXML;
+          try {
+            sessionXML = reader.read(xmlFile);
+          } catch (DocumentException e) {
+            publishFailure(xmlFile, e.getMessage());
+            continue;
+          }
 
-	  final Element session = sessionXML.getRootElement();
-	  final String id = session.attributeValue("ID");
-	  publishStatus(xmlFile, "IMA study ID: " + id);
+          final Element session = sessionXML.getRootElement();
+          final String id = session.attributeValue("ID");
+          publishStatus(xmlFile, "IMA study ID: " + id);
 
-	  final File sessionDir = dir.getParentFile();
-	  final File parent = sessionDir.getParentFile();
-	  final File outdir = org.nrg.attr.Utils.getUnique(prearc, id);     
-	  
-	  final Move move = new Move();
-	  move.setProject(antProject);
-	  move.setFile(sessionDir);	// TODO: does this work for full tree?
-	  move.setTofile(outdir);
-	  move.execute();
-	  if (outdir.isDirectory()) {
-	    // Rebuild the session XML in the prearchive location
-	    if (buildIMASessionXML(new File(outdir, dir.getName())) != null)
-	      sessions.add(outdir);
-	    else
-	      publishFailure(sessionDir, "unable to rebuild session XML for prearchive");
-	  } else {
-	    publishFailure(sessionDir, "Unable to rename " + dir + " to " + outdir);
-	  }
+          final File sessionDir = dir.getParentFile();
+          final File parent = sessionDir.getParentFile();
+          final File outdir = org.nrg.attr.Utils.getUnique(prearc, id);     
 
-	  // If moving this directory left parent directories empty, delete them.
-	  for (File p = parent; p != null; ) {
-	    if (0 == p.list().length) {
-	      final File empty = p;
-	      p = p.getParentFile();
-	      empty.delete();
-	    } else
-	      p = p.getParentFile();
-	  }
-	  publishSuccess(xmlFile, "done processing IMA study " + id);
-	}
+          final Move move = new Move();
+          move.setProject(antProject);
+          move.setFile(sessionDir);	// TODO: does this work for full tree?
+          move.setTofile(outdir);
+          move.execute();
+          if (outdir.isDirectory()) {
+            // Rebuild the session XML in the prearchive location
+            if (buildIMASessionXML(new File(outdir, dir.getName())) != null)
+              sessions.add(outdir);
+            else
+              publishFailure(sessionDir, "unable to rebuild session XML for prearchive");
+          } else {
+            publishFailure(sessionDir, "Unable to rename " + dir + " to " + outdir);
+          }
+
+          // If moving this directory left parent directories empty, delete them.
+          for (File p = parent; p != null; ) {
+            if (0 == p.list().length) {
+              final File empty = p;
+              p = p.getParentFile();
+              empty.delete();
+            } else
+              p = p.getParentFile();
+          }
+          publishSuccess(xmlFile, "done processing IMA study " + id);
+        }
       } else {
-	// This isn't a data directory, so descend.
-	dirs.addAll(Arrays.asList(dir.listFiles(isDirectoryFilter)));
+        // This isn't a data directory, so descend.
+        dirs.addAll(Arrays.asList(dir.listFiles(isDirectoryFilter)));
       }
     }
-    
+
     // Get rid of anything left in the temp directories.
     for (final File td : tmpDirs) {
       final Delete delete = new Delete();
@@ -341,7 +357,7 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
       delete.setDir(td);
       delete.execute();
     }
-    
+
     publishSuccess(this.root, "done");
   }
 
@@ -443,21 +459,21 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
     org.apache.log4j.BasicConfigurator.configure();
     final String buildString = System.getProperty("ima2xml.cmd");
     final String[] buildXMLfromIMA = null == buildString ?
-	new String[]{"echo", "No IMA build command defined for "} : buildString.split("\\s");
-	final String envString = System.getProperty("ima2xml.env");
-	final String[] buildXMLfromIMAEnv = null == envString ? null : envString.split("\\s");
+        new String[]{"echo", "No IMA build command defined for "} : buildString.split("\\s");
+        final String envString = System.getProperty("ima2xml.env");
+        final String[] buildXMLfromIMAEnv = null == envString ? null : envString.split("\\s");
 
-	if (args.length < 2) {
-	  System.err.println("Usage: PrearcImporter <destination-dir> <source-dir-1> <project-name-1> [<source-dir-2> ...]");
-	  System.exit(-1);
-	}
-	final File newarc = new File(args[0]);
-	for (int i = 1; i < args.length; i+=2) {
-	  final PrearcImporter pw = new PrearcImporter(args[i+1], newarc, new File(args[i]), buildXMLfromIMA, buildXMLfromIMAEnv);
-	  pw.addStatusListener(new StatusLogger(PrearcImporter.class));
-	  pw.run();
-	  System.out.println("Found sessions: " + pw.getSessions());
-	}
+        if (args.length < 2) {
+          System.err.println("Usage: PrearcImporter <destination-dir> <source-dir-1> <project-name-1> [<source-dir-2> ...]");
+          System.exit(-1);
+        }
+        final File newarc = new File(args[0]);
+        for (int i = 1; i < args.length; i+=2) {
+          final PrearcImporter pw = new PrearcImporter(args[i+1], newarc, new File(args[i]), buildXMLfromIMA, buildXMLfromIMAEnv);
+          pw.addStatusListener(new StatusLogger(PrearcImporter.class));
+          pw.run();
+          System.out.println("Found sessions: " + pw.getSessions());
+        }
   }
 
 }

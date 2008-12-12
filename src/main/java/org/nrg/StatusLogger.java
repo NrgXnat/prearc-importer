@@ -4,8 +4,8 @@
  */
 package org.nrg;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.log4j.Logger;
+
 
 /**
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
@@ -16,7 +16,7 @@ public final class StatusLogger implements StatusListener {
   private StatusMessage lastMessage;
   
   public StatusLogger(final Class<?> source) {
-    log = LoggerFactory.getLogger(source);
+    log = Logger.getLogger(source);
   }
   
   /* (non-Javadoc)

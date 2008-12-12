@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.HashSet;
 
+import org.apache.log4j.Logger;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.BUnzip2;
 import org.apache.tools.ant.taskdefs.Delete;
@@ -35,8 +36,6 @@ import org.nrg.dcm.xnat.ProjectAttrDef;
 import org.nrg.dcm.xnat.SessionBuilder;
 import org.nrg.ecat.ECATVar;
 import org.nrg.ecat.xnat.PETSessionBuilder;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 
 /**
@@ -62,7 +61,7 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
     }
   };
 
-  private final Logger log = LoggerFactory.getLogger(PrearcImporter.class);
+  private final Logger log = Logger.getLogger(PrearcImporter.class);
   private final ConcreteStatusPublisher publisher = new ConcreteStatusPublisher();
   private final StatusListener listener = new StatusListener() {
     public void notify(StatusMessage m) { publisher.publish(m); }

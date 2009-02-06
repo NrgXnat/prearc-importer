@@ -29,7 +29,7 @@
   <groupId>org.nrg</groupId>
   <artifactId>PrearcImporter</artifactId>
   <packaging>jar</packaging>
-  <version>cndabeta-0.3-SNAPSHOT</version>
+  <version>xnat-1.4b5</version>
   <name>PrearcImporter</name>
   <url>http://maven.apache.org</url>
   <dependencies>
@@ -57,12 +57,12 @@
     <dependency>
       <groupId>org.nrg</groupId>
       <artifactId>dcm4xnat</artifactId>
-      <version>cndabeta-0.3-SNAPSHOT</version>
+      <version>xnat-1.4b5</version>
     </dependency>
     <dependency>
       <groupId>org.nrg</groupId>
       <artifactId>ecat4xnat</artifactId>
-      <version>cndabeta-0.3-SNAPSHOT</version>
+      <version>xnat-1.4b5</version>
     </dependency>
   </dependencies>
 </project>

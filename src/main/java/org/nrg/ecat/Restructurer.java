@@ -1,6 +1,5 @@
 /**
- * $Id: Restructurer.java,v 1.8.4.3 2008/04/04 20:49:56 karchie Exp $
- * Copyright (c) 2007,2008 Washington University
+ * Copyright (c) 2007-2009 Washington University
  */
 package org.nrg.ecat;
 
@@ -8,6 +7,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.Map;
@@ -29,16 +29,15 @@ import org.nrg.attr.Utils;
  */
 public final class Restructurer extends AbstractRestructurer {
   private final static String MULTIPLE_FILES = "(selected files)";
-  private final static String MODALITY = "PET";
 
-  private final Map<File,String> sessionDirs = new HashMap<File,String>();
+  private final Collection<File> sessionDirs = new LinkedHashSet<File>();
 
   private final File[] infiles;
   private final File outdir;
   private final ECATVar[] sessionNameVars;
   private final String sessionNameFormat;
   private final Project project;
-  
+
   /**
    * Converts an arbitrary arrangement of ECAT files into a directory structure we like.
    * Each session will be placed into its own directory, named after the session name.
@@ -66,19 +65,19 @@ public final class Restructurer extends AbstractRestructurer {
     project = new Project();
     project.setBaseDir(outdir);
   }
-  
+
   public Restructurer(final File infile, final File outdir,
       final ECATVar[] sessionNameVars, final String sessionNameFormat) {
     this(new File[]{infile}, outdir, sessionNameVars, sessionNameFormat);
   }
-  
+
   public void run() {
     if (0 == infiles.length)
       return;
-    
+
     final Object masterObj = (1 == infiles.length) ? infiles[0] : MULTIPLE_FILES;
     publishStatus(masterObj, "looking for ECAT files");
-    
+
     if (!outdir.exists())
       outdir.mkdirs();
 
@@ -134,46 +133,43 @@ public final class Restructurer extends AbstractRestructurer {
       final File rawDir = new File(studyDir, "RAW");
       rawDir.mkdirs();
       if (!rawDir.isDirectory()) {
-	publishFailure(studyDir, "Unable to create images directory " + rawDir);
-	continue;
+        publishFailure(studyDir, "Unable to create images directory " + rawDir);
+        continue;
       }
 
-      assert !sessionDirs.containsKey(studyDir);
-      sessionDirs.put(studyDir, MODALITY);
+      assert !sessionDirs.contains(studyDir);
+      sessionDirs.add(studyDir);
 
       for (final File infile : me.getValue()) {
-	// Construct a unique name for the file in the study directory.
-	final File parent = infile.getParentFile();
-	final File outfile = Utils.getUnique(rawDir, infile.getName(), ".v");     
-	final Move moveTask = new Move();
-	moveTask.setProject(project);
-	moveTask.setFile(infile);
-	moveTask.setTofile(outfile);
-	moveTask.execute();
-	if (!outfile.exists()) {
-	  publishWarning(infiles, "Unable to rename " + infile + " to " + outfile);
-	}
+        // Construct a unique name for the file in the study directory.
+        final File parent = infile.getParentFile();
+        final File outfile = Utils.getUnique(rawDir, infile.getName(), ".v");     
+        final Move moveTask = new Move();
+        moveTask.setProject(project);
+        moveTask.setFile(infile);
+        moveTask.setTofile(outfile);
+        moveTask.execute();
+        if (!outfile.exists()) {
+          publishWarning(infiles, "Unable to rename " + infile + " to " + outfile);
+        }
 
-	// If moving this file left the parent directory empty, delete it.
-	if (null != parent && parent.list().length == 0)
-	  parent.delete();
+        // If moving this file left the parent directory empty, delete it.
+        if (null != parent && parent.list().length == 0)
+          parent.delete();
       }
     }
-    
+
     // Remove any remaining empty directories.
     pruneDirectoryTree(infiles);
-    
+
     publishSuccess(masterObj, "done finding ECAT");
   }
 
-
-  /**
-   * Get the session directories created by the restructuring.
-   * @return Collection of session directory Files
+  /*
+   * (non-Javadoc)
+   * @see org.nrg.Restructurer#getSessions()
    */
-  public Map<File,String> getSessionModality() {
-    return new HashMap<File,String>(sessionDirs);
-  }
+  public Collection<File> getSessions() { return sessionDirs; }
 
   /**
    * Restructure using PATIENT_ID as the session identifier.
@@ -191,7 +187,7 @@ public final class Restructurer extends AbstractRestructurer {
       final Restructurer r = new Restructurer(new File(args[i]), dest, sessionVars, sessionFormat);
       r.addStatusListener(new StatusLogger(Restructurer.class));
       r.run();
-      System.out.println("Sessions found in " + args[i] + ": " + r.getSessionModality());
+      System.out.println("Sessions found in " + args[i] + ": " + r.getSessions());
     }
   }
 }

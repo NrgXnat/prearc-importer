@@ -5,7 +5,6 @@
 package org.nrg.dcm;
 
 import java.io.File;
-import java.util.Map;
 
 import org.apache.log4j.BasicConfigurator;
 
@@ -76,9 +75,8 @@ public class RestructurerTest {
     assertEquals(528, rawDir.list().length);
     
     assertNotNull(r1);
-    assertEquals(1, r1.getSessionModality().size());
-    for (final Map.Entry<File,String> sme : r1) {
-      final File studyDir = sme.getKey();
+    assertEquals(1, r1.getSessions().size());
+    for (final File studyDir : r1) {
       assertEquals(o1, studyDir.getParentFile());
     }
     

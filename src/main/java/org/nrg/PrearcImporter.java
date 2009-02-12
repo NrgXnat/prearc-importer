@@ -236,16 +236,15 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 		final org.nrg.dcm.Restructurer dicom = new org.nrg.dcm.Restructurer(sources, prearc);
 		dicom.addStatusListener(listener);
 		dicom.run();
-		sessions.addAll(dicom.getSessionModality().keySet());
+		sessions.addAll(dicom.getSessions());
 
 		final org.nrg.ecat.Restructurer ecat = new org.nrg.ecat.Restructurer(sources, prearc, new ECATVar[] { ECATVar.PATIENT_ID }, "%1$s");
 		ecat.addStatusListener(listener);
 		ecat.run();
-		sessions.addAll(ecat.getSessionModality().keySet());
+		sessions.addAll(ecat.getSessions());
 
 		// Generate session XML for all DICOM/ECAT sessions we just moved to the prearchive.
-		for (final Map.Entry<File,String> sme : dicom) {
-			final File sessionDir = sme.getKey();
+		for (final File sessionDir : dicom) {
 			final Writer writer;
 			try {
 				writer = SessionBuilder.getLockedWriter(sessionDir, XML_SUFFIX);
@@ -255,9 +254,7 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 			}
 			new SessionBuilder(sessionDir, writer, new XnatAttrDef.Constant("project", project)).run();
 		}
-		for (final Map.Entry<File,String> sme : ecat) {	// all ECAT sessions are PET
-			final File sessionDir = sme.getKey();
-			assert "PET".equals(sme.getValue());
+		for (final File sessionDir : ecat) {	// all ECAT sessions are PET
 			publishStatus(root, "creating XML for ECAT session " + sessionDir.getName());
 			final Writer writer;
 			try {

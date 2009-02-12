@@ -9,7 +9,6 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedList;
-import java.util.Map;
 import java.util.Stack;
 
 /**
@@ -42,8 +41,8 @@ public abstract class AbstractRestructurer implements Restructurer {
     publisher.removeStatusListener(l);
   }
 
-  public final Iterator<Map.Entry<File,String>> iterator() {
-    return getSessionModality().entrySet().iterator();
+  public final Iterator<File> iterator() { 
+    return getSessions().iterator();
   }
   
   /**

@@ -250,6 +250,7 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
         final Writer writer = SessionBuilder.getLockedWriter(sessionDir, XML_SUFFIX);
         builder = new SessionBuilder(sessionDir, writer,
             new XnatAttrDef.Constant("project", project));
+        builder.setPrearchivePath(sessionDir);
       } catch (IOException e) {
         publishFailure(sessionDir, "Unable to open session writer: " + e.getMessage());
         continue;

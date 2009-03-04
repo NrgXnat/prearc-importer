@@ -25,11 +25,15 @@ import org.apache.tools.ant.taskdefs.Delete;
 import org.apache.tools.ant.taskdefs.GUnzip;
 import org.apache.tools.ant.taskdefs.Move;
 
+import org.dcm4che2.data.Tag;
 import org.dom4j.Document;
 import org.dom4j.DocumentException;
 import org.dom4j.Element;
 import org.dom4j.io.SAXReader;
 
+import org.nrg.dcm.xnat.ConditionalAttrDef;
+import org.nrg.dcm.xnat.AbstractConditionalAttrDef.ContainsAssignmentRule;
+import org.nrg.dcm.xnat.AbstractConditionalAttrDef.EqualsRule;
 import org.nrg.dcm.xnat.SessionBuilder;
 import org.nrg.dcm.xnat.XnatAttrDef;
 import org.nrg.ecat.ECATVar;
@@ -74,6 +78,21 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
   private final String[] imaBuildXMLCommand;
   private final String[] imaBuildXMLEnv;
   private final Project antProject;
+
+  
+  // Some fields have complicated rule sets for determining their values from DICOM data.
+  static final public XnatAttrDef sessionLabelAttrDef =
+    new ConditionalAttrDef("label",
+    new ContainsAssignmentRule(Tag.PatientComments, "Session"),
+    new ContainsAssignmentRule(Tag.StudyCommentsRET, "Session"),
+    new EqualsRule(Tag.PatientID));
+
+  static final public XnatAttrDef subjectLabelAttrDef =
+    new ConditionalAttrDef("subject_ID", "%s",
+    new ContainsAssignmentRule(Tag.PatientComments, "Subject"),
+    new ContainsAssignmentRule(Tag.StudyCommentsRET, "Subject"),
+    new EqualsRule(Tag.PatientName));
+  
 
   /**
    * Builds an importer
@@ -249,7 +268,8 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
       try {
         final Writer writer = SessionBuilder.getLockedWriter(sessionDir, XML_SUFFIX);
         builder = new SessionBuilder(sessionDir, writer,
-            new XnatAttrDef.Constant("project", project));
+            new XnatAttrDef.Constant("project", project),
+            subjectLabelAttrDef, sessionLabelAttrDef);
         builder.setPrearchivePath(sessionDir);
       } catch (IOException e) {
         publishFailure(sessionDir, "Unable to open session writer: " + e.getMessage());

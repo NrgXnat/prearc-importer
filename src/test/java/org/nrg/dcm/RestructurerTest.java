@@ -26,7 +26,7 @@ public class RestructurerTest {
     BasicConfigurator.configure();
   }
   
-  private final static File testDataDir = new File("../test-data/dicom");
+  private final static File testDataDir = new File(System.getProperty("test.data.dir"));
   private final static File niceDir = new File(testDataDir, "sample1");
   private final static File tmpDir = new File(System.getProperty("java.io.tmpdir"));
 
@@ -40,7 +40,7 @@ public class RestructurerTest {
    * Test method for {@link org.nrg.dcm.Restructurer#Restructurer(java.io.File, java.io.File)}.
    */
   @Test
-  public final void testRestructurer() {
+  public void testRestructurerFileFile() {
     // Make a working copy of the data.
     final Copy copy = new Copy();
     copy.setProject(antProject);

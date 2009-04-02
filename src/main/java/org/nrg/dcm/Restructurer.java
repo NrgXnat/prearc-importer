@@ -176,10 +176,12 @@ public final class Restructurer extends AbstractRestructurer {
         } else {
           scanDir = rawDir;
         }
+        
+        final File scanDicomDataDir = new File(scanDir, "DICOM");
 
         for (final File infile : files) {
-          // Construct a unique name for the file in the study directory.
-          final File outfile = Utils.getUnique(scanDir, infile.getName());
+          // Construct a unique name for the file in the DICOM data directory for this scan.
+          final File outfile = Utils.getUnique(scanDicomDataDir, infile.getName());
           final Move moveTask = new Move();
           moveTask.setProject(project);
           moveTask.setFile(infile);

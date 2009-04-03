@@ -5,31 +5,31 @@
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-compiler-plugin</artifactId>
-				<configuration>
-	  		<source>1.5</source>
-	  		<target>1.5</target>
-				</configuration>
+	<artifactId>maven-compiler-plugin</artifactId>
+	<configuration>
+	  <source>1.5</source>
+	  <target>1.5</target>
+	</configuration>
       </plugin>
       <plugin>
-				<artifactId>maven-assembly-plugin</artifactId>
-				<configuration>
-					<descriptorRefs>
-						<descriptorRef>jar-with-dependencies</descriptorRef>
-					</descriptorRefs>
-					<archive>
-						<manifest>
-							<mainClass>org.nrg.PrearcImporter</mainClass>
-						</manifest>
-					</archive>
-				</configuration>
-			</plugin>
+	<artifactId>maven-assembly-plugin</artifactId>
+	<configuration>
+	  <descriptorRefs>
+	    <descriptorRef>jar-with-dependencies</descriptorRef>
+	  </descriptorRefs>
+	  <archive>
+	    <manifest>
+	      <mainClass>org.nrg.PrearcImporter</mainClass>
+	    </manifest>
+	  </archive>
+	</configuration>
+      </plugin>
     </plugins>
- 	</build>
+  </build>
   <groupId>org.nrg</groupId>
   <artifactId>PrearcImporter</artifactId>
   <packaging>jar</packaging>
-  <version>xnat-1.4rc1</version>
+  <version>xnat-1.4rc2</version>
   <name>PrearcImporter</name>
   <url>http://maven.apache.org</url>
   <dependencies>
@@ -57,12 +57,12 @@
     <dependency>
       <groupId>org.nrg</groupId>
       <artifactId>dcm4xnat</artifactId>
-      <version>1.4rc1</version>
+      <version>1.4rc2</version>
     </dependency>
     <dependency>
       <groupId>org.nrg</groupId>
       <artifactId>ecat4xnat</artifactId>
-      <version>1.4rc1</version>
+      <version>1.4rc2</version>
     </dependency>
   </dependencies>
 </project>

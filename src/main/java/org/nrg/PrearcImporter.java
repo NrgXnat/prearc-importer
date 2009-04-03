@@ -36,7 +36,7 @@ import org.nrg.dcm.xnat.AbstractConditionalAttrDef.ContainsAssignmentRule;
 import org.nrg.dcm.xnat.AbstractConditionalAttrDef.EqualsRule;
 import org.nrg.dcm.xnat.SessionBuilder;
 import org.nrg.dcm.xnat.XnatAttrDef;
-import org.nrg.ecat.ECATVar;
+import org.nrg.ecat.Variable;
 import org.nrg.ecat.xnat.PETSessionBuilder;
 
 
@@ -257,7 +257,7 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
     dicom.run();
     sessions.addAll(dicom.getSessions());
 
-    final org.nrg.ecat.Restructurer ecat = new org.nrg.ecat.Restructurer(sources, prearc, new ECATVar[] { ECATVar.PATIENT_ID }, "%1$s");
+    final org.nrg.ecat.Restructurer ecat = new org.nrg.ecat.Restructurer(sources, prearc, new Variable[] { Variable.PATIENT_ID }, "%1$s");
     ecat.addStatusListener(listener);
     ecat.run();
     sessions.addAll(ecat.getSessions());

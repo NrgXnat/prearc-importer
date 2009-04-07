@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.log4j.BasicConfigurator;
+import org.apache.log4j.Logger;
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.Move;
@@ -42,6 +43,8 @@ public final class Restructurer extends AbstractRestructurer {
 
   private final static String[] leadModalities = { "MR", "PT", "CT", "XA" };
 
+  private final Logger logger = Logger.getLogger(Restructurer.class);
+  
   private final File infiles[];
   private final File outdir;
   private final Project project;
@@ -106,6 +109,7 @@ public final class Restructurer extends AbstractRestructurer {
         publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
         continue STUDIES;
       } catch (IOException e) {
+    	  logger.error("skipping study " + studyUID, e);
         publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
         continue STUDIES;
       }
@@ -145,6 +149,7 @@ public final class Restructurer extends AbstractRestructurer {
         publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
         continue STUDIES;
       } catch (IOException e) {
+    	  logger.error("Skipping study " + studyUID, e);
         publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
         continue STUDIES;
       }
@@ -192,9 +197,12 @@ public final class Restructurer extends AbstractRestructurer {
           } catch (BuildException e) {
         	  publishWarning(studyDir, e.getMessage());
           }
+          if (!infile.exists()) {
+        	  fs.remove(infile);
+          }
           if (!outfile.exists()) {
-            publishFailure(studyDir, "unable to move " + infile + " to " + outfile);
-            continue STUDIES;
+              publishFailure(studyDir, "unable to move " + infile + " to " + outfile);
+              continue;
           }
         }
       }
@@ -208,17 +216,20 @@ public final class Restructurer extends AbstractRestructurer {
 
 
   private String buildLabel(final Map<Integer,? extends Collection<String>> values,
-      final Collection<Integer> keys, final String defaultLabel) {
-    for (final int key : keys) {
-      final Collection<String> v = values.get(key);
-      if (null != v) {
-        final Iterator<String> i = v.iterator();
-        if (i.hasNext()) {
-          return i.next().replaceAll("[\\W]", "_");
-        }
-      }
-    }
-    return defaultLabel;
+		  final Collection<Integer> keys, final String defaultLabel) {
+	  for (final int key : keys) {
+		  final Collection<String> v = values.get(key);
+		  if (null != v) {
+			  final Iterator<String> i = v.iterator();
+			  if (i.hasNext()) {
+				  final String s = i.next();
+				  if (null != s) {
+					  return s.replaceAll("[\\W]", "_");
+				  }
+			  }
+		  }
+	  }
+	  return defaultLabel;
   }
 
   public static String getLeadModality(final Collection<String> modalities) {

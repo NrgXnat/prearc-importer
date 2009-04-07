@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.apache.log4j.BasicConfigurator;
+import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.Move;
 import org.dcm4che2.data.Tag;
@@ -125,10 +126,10 @@ public final class Restructurer extends AbstractRestructurer {
 
       final File studyDir = Utils.getUnique(outdir, label.toString());
       studies.add(studyDir);
-      final File rawDir = new File(studyDir, "RAW");
-      rawDir.mkdirs();
+      final File scansDir = new File(studyDir, SCANS_DIR);
+      scansDir.mkdirs();
       if (!studyDir.isDirectory()) {
-        publishFailure(studyDir, "unable to create image directory " + rawDir.getPath());
+        publishFailure(studyDir, "unable to create image directory " + scansDir.getPath());
         continue STUDIES;
       }
 
@@ -169,12 +170,12 @@ public final class Restructurer extends AbstractRestructurer {
         if (null != seriesNums) {
           final Iterator<String> sni = seriesNums.iterator();
           if (sni.hasNext()) {
-            scanDir = new File(rawDir, sni.next());
+            scanDir = new File(scansDir, sni.next());
           } else {
-            scanDir = rawDir;
+            scanDir = scansDir;
           }
         } else {
-          scanDir = rawDir;
+          scanDir = scansDir;
         }
         
         final File scanDicomDataDir = new File(scanDir, "DICOM");
@@ -186,9 +187,13 @@ public final class Restructurer extends AbstractRestructurer {
           moveTask.setProject(project);
           moveTask.setFile(infile);
           moveTask.setTofile(outfile);
-          moveTask.execute();
+          try {
+        	  moveTask.execute();
+          } catch (BuildException e) {
+        	  publishWarning(studyDir, e.getMessage());
+          }
           if (!outfile.exists()) {
-            publishFailure(studyDir, "unable to rename " + infile + " to " + outfile);
+            publishFailure(studyDir, "unable to move " + infile + " to " + outfile);
             continue STUDIES;
           }
         }

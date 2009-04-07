@@ -134,21 +134,21 @@ public final class Restructurer extends AbstractRestructurer {
 		// Now create a directory for each session and move the files.
 		for (final Map.Entry<String,List<File>> me : sessions.entrySet()) {
 			// Construct a unique directory pathname for this study
-			final File studyDir = Utils.getUnique(outdir, me.getKey());
-			final File rawDir = new File(studyDir, "RAW");
-			rawDir.mkdirs();
-			if (!rawDir.isDirectory()) {
-				publishFailure(studyDir, "Unable to create images directory " + rawDir);
+			final File sessionDir = Utils.getUnique(outdir, me.getKey());
+			final File scansDir = new File(sessionDir, SCANS_DIR);
+			scansDir.mkdirs();
+			if (!scansDir.isDirectory()) {
+				publishFailure(sessionDir, "Unable to create images directory " + scansDir);
 				continue;
 			}
 
-			assert !sessionDirs.contains(studyDir);
-			sessionDirs.add(studyDir);
+			assert !sessionDirs.contains(sessionDir);
+			sessionDirs.add(sessionDir);
 
 			int i = 1;
 			for (final File infile : me.getValue()) {
 				// Create a scan directory.
-				final File scanDir = new File(rawDir, Integer.toString(i++));
+				final File scanDir = new File(scansDir, Integer.toString(i++));
 				final File ecatDir = new File(scanDir, "ECAT");
 				ecatDir.mkdirs();
 				// Construct a unique name for the file in the study directory.

@@ -10,5 +10,7 @@ import java.util.Collection;
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
  */
 public interface Restructurer extends StatusPublisher,Runnable,Iterable<File> {
-  public Collection<File> getSessions();
+	public static final String SCANS_DIR = "SCANS";
+
+	public Collection<File> getSessions();
 }

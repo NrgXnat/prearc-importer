@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.HashSet;
 
 import org.apache.log4j.Logger;
+import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.BUnzip2;
 import org.apache.tools.ant.taskdefs.Delete;
@@ -361,7 +362,11 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
       final Delete delete = new Delete();
       delete.setProject(antProject);
       delete.setDir(td);
-      delete.execute();
+      try {
+        delete.execute();
+      } catch (BuildException e) {
+        log.warn("Error cleaning up from import", e);
+      }
     }
 
     publishSuccess(this.root, "done");

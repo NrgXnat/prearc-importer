@@ -6,6 +6,7 @@ package org.nrg.dcm;
 
 import java.io.File;
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -78,11 +79,14 @@ public final class Restructurer extends AbstractRestructurer {
     final FileSet fs;
     try {
       fs = new FileSet(infiles);
+      publishStatus(masterObj, "found " + fs.size() + " DICOM files");
     } catch (IOException e) {
       publishFailure(masterObj, e.getMessage());
       return;
+    } catch (SQLException e) {
+	publishFailure(masterObj, e.getMessage());
+	return;
     }
-    publishStatus(masterObj, "found " + fs.size() + " DICOM files");
 
     final Set<String> studyUIDs;
     try {
@@ -93,6 +97,9 @@ public final class Restructurer extends AbstractRestructurer {
     } catch (IOException e) {
       publishFailure(masterObj, e.getMessage());
       return;
+    } catch (SQLException e) {
+	publishFailure(masterObj, e.getMessage());
+	return;
     }
 
     STUDIES: for (final String studyUID : studyUIDs) {
@@ -112,6 +119,10 @@ public final class Restructurer extends AbstractRestructurer {
     	  logger.error("skipping study " + studyUID, e);
         publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
         continue STUDIES;
+      } catch (SQLException e) {
+	  logger.error("skipping study " + studyUID, e);
+	  publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
+	  continue STUDIES;
       }
 
       final StringBuilder label = new StringBuilder();
@@ -152,6 +163,10 @@ public final class Restructurer extends AbstractRestructurer {
     	  logger.error("Skipping study " + studyUID, e);
         publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
         continue STUDIES;
+      } catch (SQLException e) {
+	  logger.error("Skipping study " + studyUID, e);
+	  publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
+	  continue STUDIES;
       }
 
       for (final String seriesUID : seriesUIDs) {
@@ -169,6 +184,9 @@ public final class Restructurer extends AbstractRestructurer {
         } catch (IOException e) {
           publishFailure(masterObj, "Skipping series " + seriesUID + " of scan " + label + ": " + e.getMessage());
           continue STUDIES;
+        } catch (SQLException e) {
+            publishFailure(masterObj, "Skipping series " + seriesUID + " of scan " + label + ": " + e.getMessage());
+            continue STUDIES;
         }
         final File scanDir;
         final Set<String> seriesNums = seriesNumm.get(Tag.SeriesNumber);

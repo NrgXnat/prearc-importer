@@ -121,7 +121,7 @@ public final class Restructurer extends AbstractRestructurer {
 				assert sessionValues.get(sessionNameVars[j]).size() == 1;
 				sessionValueArray[j] = sessionValues.get(sessionNameVars[j]).toArray()[0];
 			}
-			final String session = String.format(sessionNameFormat, sessionValueArray);
+			final String session = String.format(sessionNameFormat, sessionValueArray).replaceAll("[\\W]", "_");
 
 			// Add this file to the appropriate session.
 			if (!sessions.containsKey(session)) {

@@ -5,6 +5,7 @@
 package org.nrg.dcm;
 
 import java.io.File;
+import java.io.IOException;
 
 import org.apache.log4j.BasicConfigurator;
 
@@ -27,7 +28,6 @@ public class RestructurerTest {
   }
   
   private final static File testDataDir = new File(System.getProperty("test.data.dir"));
-  private final static File niceDir = new File(testDataDir, "sample1");
   private final static File tmpDir = new File(System.getProperty("java.io.tmpdir"));
 
   private final Project antProject = new Project();
@@ -40,14 +40,15 @@ public class RestructurerTest {
    * Test method for {@link org.nrg.dcm.Restructurer#Restructurer(java.io.File, java.io.File)}.
    */
   @Test
-  public void testRestructurerFileFile() {
+  public void testRestructurerFileFile() throws IOException {
     // Make a working copy of the data.
     final Copy copy = new Copy();
     copy.setProject(antProject);
     final FileSet fs = new FileSet();
-    fs.setDir(niceDir);
+    fs.setDir(testDataDir);
     copy.addFileset(fs);
-    final File copyDir = new File(niceDir.getPath() + "-copy");
+    final File copyDir = File.createTempFile("test-data", "copy");
+    copyDir.delete();
     copy.setTodir(copyDir);
     copy.execute();
 

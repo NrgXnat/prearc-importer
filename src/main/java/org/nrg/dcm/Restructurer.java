@@ -1,6 +1,5 @@
 /**
- * $Id: Restructurer.java,v 1.11.4.4 2008/04/04 20:49:56 karchie Exp $
- * Copyright (c) 2007,2008 Washington University
+ * Copyright (c) 2007-2009 Washington University
  */
 package org.nrg.dcm;
 
@@ -35,251 +34,261 @@ import org.nrg.StatusLogger;
  * @author Kevin A. Archie <karchie@npg.wustl.edu>
  */
 public final class Restructurer extends AbstractRestructurer {
-  private final static String MULTIPLE_FILES = "(selected files)";
-  private final static Set<Integer> patientSelectionKeys = Collections.singleton(Tag.PatientID);
-  private final static String defaultPatient = "patient";
-  private final static Set<Integer> studyLabelKeys = new LinkedHashSet<Integer>(Arrays.asList(Tag.StudyID));
-  private final static Set<Integer> seriesSelectionKeys =
-    new LinkedHashSet<Integer>(Arrays.asList(Tag.SeriesInstanceUID));
+    private final static String MULTIPLE_FILES = "(selected files)";
+    private final static Set<Integer> patientSelectionKeys = Collections.singleton(Tag.PatientID);
+    private final static String defaultPatient = "patient";
+    private final static Set<Integer> studyLabelKeys = new LinkedHashSet<Integer>(Arrays.asList(Tag.StudyID));
+    private final static Set<Integer> seriesSelectionKeys =
+	new LinkedHashSet<Integer>(Arrays.asList(Tag.SeriesInstanceUID));
 
-  private final static String[] leadModalities = { "MR", "PT", "CT", "XA" };
+    private final static String[] leadModalities = { "MR", "PT", "CT", "XA" };
 
-  private final Logger logger = Logger.getLogger(Restructurer.class);
-  
-  private final File infiles[];
-  private final File outdir;
-  private final Project project;
-  private final Set<File> studies = new LinkedHashSet<File>();
+    private final Logger logger = Logger.getLogger(Restructurer.class);
 
-  public Restructurer(final File[] infiles, final File outdir) {
-    outdir.mkdirs();
-    if (!outdir.isDirectory())
-      throw new IllegalArgumentException(outdir + " is not a directory");
+    private final File infiles[];
+    private final File outdir;
+    private final Project project;
+    private final Set<File> studies = new LinkedHashSet<File>();
 
-    this.infiles = infiles;
-    this.outdir = outdir;
-    project = new Project();
-    project.setBaseDir(outdir);
-  }
+    public Restructurer(final File[] infiles, final File outdir) {
+	outdir.mkdirs();
+	if (!outdir.isDirectory())
+	    throw new IllegalArgumentException(outdir + " is not a directory");
 
-  public Restructurer(final File infile, final File outdir) {
-    this(new File[]{infile}, outdir);
-  }
-
-  public void run() {
-    if (0 == infiles.length) return;
-
-    final Object masterObj = (1 == infiles.length) ? infiles[0] : MULTIPLE_FILES;
-    publishStatus(masterObj, "looking for DICOM files");
-
-    outdir.mkdirs();
-
-    // Find all DICOM files in the indir and sort them by session
-    // (this is almost equivalent to DICOM study, but see comments for SessionDirectoryRecordFactory)
-    final FileSet fs;
-    try {
-      fs = new FileSet(infiles);
-      publishStatus(masterObj, "found " + fs.size() + " DICOM files");
-    } catch (IOException e) {
-      publishFailure(masterObj, e.getMessage());
-      return;
-    } catch (SQLException e) {
-	publishFailure(masterObj, e.getMessage());
-	return;
+	this.infiles = infiles;
+	this.outdir = outdir;
+	project = new Project();
+	project.setBaseDir(outdir);
     }
 
-    final Set<String> studyUIDs;
-    try {
-      studyUIDs = fs.getUniqueValues(Tag.StudyInstanceUID);
-    } catch (ConversionFailureException e) {
-      publishFailure(masterObj, e.getMessage());
-      return;
-    } catch (IOException e) {
-      publishFailure(masterObj, e.getMessage());
-      return;
-    } catch (SQLException e) {
-	publishFailure(masterObj, e.getMessage());
-	return;
+    public Restructurer(final File infile, final File outdir) {
+	this(new File[]{infile}, outdir);
     }
 
-    STUDIES: for (final String studyUID : studyUIDs) {
-      final Map<Integer,String> studySpec = Collections.singletonMap(Tag.StudyInstanceUID, studyUID);
+    public void run() {
+	if (0 == infiles.length) return;
 
-      final Set<Integer> keys = new LinkedHashSet<Integer>(patientSelectionKeys);
-      keys.addAll(studyLabelKeys);
-      keys.add(Tag.Modality);
+	final Object masterObj = (1 == infiles.length) ? infiles[0] : MULTIPLE_FILES;
+	publishStatus(masterObj, "looking for DICOM files");
 
-      final Map<Integer,Set<String>> values;
-      try {
-        values = fs.getUniqueValuesGivenValues(studySpec, keys);
-      } catch (ConversionFailureException e) {
-        publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
-        continue STUDIES;
-      } catch (IOException e) {
-    	  logger.error("skipping study " + studyUID, e);
-        publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
-        continue STUDIES;
-      } catch (SQLException e) {
-	  logger.error("skipping study " + studyUID, e);
-	  publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
-	  continue STUDIES;
-      }
+	outdir.mkdirs();
 
-      final StringBuilder label = new StringBuilder();
-      label.append(buildLabel(values, patientSelectionKeys, defaultPatient));   // subject part
-      label.append("_");
-      label.append(buildLabel(values, studyLabelKeys, studyUID));    // study part
-      if (values.containsKey(Tag.Modality)) {
-        final Collection<String> modalities = values.get(Tag.Modality);
-        if (!modalities.isEmpty()) {
-          label.append("_");
-          label.append(getLeadModality(modalities));    // modality part
-        }
-      }
+	// Find all DICOM files in the indir and sort them by session
+	// (this is almost equivalent to DICOM study, but see comments for SessionDirectoryRecordFactory)
+	final FileSet fs;
+	try {
+	    fs = new FileSet(infiles);
+	    publishStatus(masterObj, "found " + fs.size() + " DICOM files");
+	} catch (IOException e) {
+	    publishFailure(masterObj, e.getMessage());
+	    return;
+	} catch (SQLException e) {
+	    publishFailure(masterObj, e.getMessage());
+	    return;
+	}
 
-      publishStatus(masterObj, "found DICOM study " + label.toString() + " (" + studyUID + ")");
+	final Set<String> studyUIDs;
+	try {
+	    studyUIDs = fs.getUniqueValues(Tag.StudyInstanceUID);
+	} catch (ConversionFailureException e) {
+	    publishFailure(masterObj, e.getMessage());
+	    return;
+	} catch (IOException e) {
+	    publishFailure(masterObj, e.getMessage());
+	    return;
+	} catch (SQLException e) {
+	    publishFailure(masterObj, e.getMessage());
+	    return;
+	}
 
-      final File studyDir = Utils.getUnique(outdir, label.toString());
-      studies.add(studyDir);
-      final File scansDir = new File(studyDir, SCANS_DIR);
-      scansDir.mkdirs();
-      if (!studyDir.isDirectory()) {
-        publishFailure(studyDir, "unable to create image directory " + scansDir.getPath());
-        continue STUDIES;
-      }
+	STUDIES: for (final String studyUID : studyUIDs) {
+	    final Map<Integer,String> studySpec = Collections.singletonMap(Tag.StudyInstanceUID, studyUID);
 
-      final Set<String> seriesUIDs;
-      try {
-        final Map<Integer,Set<String>> seriesUIDm = fs.getUniqueValuesGivenValues(studySpec, seriesSelectionKeys);
-        seriesUIDs = seriesUIDm.get(Tag.SeriesInstanceUID);
-        if (null == seriesUIDs) {
-          publishFailure(studyDir, "unable to determine Series Instance UIDs for study " + label);
-          continue STUDIES;
-        }
-      } catch (ConversionFailureException e) {
-        publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
-        continue STUDIES;
-      } catch (IOException e) {
-    	  logger.error("Skipping study " + studyUID, e);
-        publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
-        continue STUDIES;
-      } catch (SQLException e) {
-	  logger.error("Skipping study " + studyUID, e);
-	  publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
-	  continue STUDIES;
-      }
+	    final Set<Integer> keys = new LinkedHashSet<Integer>(patientSelectionKeys);
+	    keys.addAll(studyLabelKeys);
+	    keys.add(Tag.Modality);
 
-      for (final String seriesUID : seriesUIDs) {
-        final Map<Integer,String> seriesSpec = new HashMap<Integer,String>(studySpec);
-        seriesSpec.put(Tag.SeriesInstanceUID, seriesUID);
+	    final Map<Integer,Set<String>> values;
+	    try {
+		final Map<Integer,ConversionFailureException> failures = new HashMap<Integer,ConversionFailureException>();
+		values = fs.getUniqueValuesGivenValues(studySpec, keys, failures);
+		if (!failures.isEmpty()) {
+		    publishFailure(masterObj, "Skipping study " + studyUID + ": " + failures.values());
+		    continue STUDIES;
+		}
+	    } catch (IOException e) {
+		logger.error("skipping study " + studyUID, e);
+		publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
+		continue STUDIES;
+	    } catch (SQLException e) {
+		logger.error("skipping study " + studyUID, e);
+		publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
+		continue STUDIES;
+	    }
 
-        final Set<File> files;
-        final Map<Integer, Set<String>> seriesNumm;
-        try {
-          files = fs.getFilesForValues(seriesSpec);
-          seriesNumm = fs.getUniqueValuesFromFiles(files, Collections.singleton(Tag.SeriesNumber));
-        } catch (ConversionFailureException e) {
-          publishFailure(masterObj, "Skipping series " + seriesUID + " of scan " + label + ": " + e.getMessage());
-          continue STUDIES;
-        } catch (IOException e) {
-          publishFailure(masterObj, "Skipping series " + seriesUID + " of scan " + label + ": " + e.getMessage());
-          continue STUDIES;
-        } catch (SQLException e) {
-            publishFailure(masterObj, "Skipping series " + seriesUID + " of scan " + label + ": " + e.getMessage());
-            continue STUDIES;
-        }
-        final File scanDir;
-        final Set<String> seriesNums = seriesNumm.get(Tag.SeriesNumber);
-        if (null != seriesNums) {
-          final Iterator<String> sni = seriesNums.iterator();
-          if (sni.hasNext()) {
-            scanDir = new File(scansDir, sni.next());
-          } else {
-            scanDir = scansDir;
-          }
-        } else {
-          scanDir = scansDir;
-        }
-        
-        final File scanDicomDataDir = new File(scanDir, "DICOM");
+	    final StringBuilder label = new StringBuilder();
+	    label.append(buildLabel(values, patientSelectionKeys, defaultPatient));   // subject part
+	    label.append("_");
+	    label.append(buildLabel(values, studyLabelKeys, studyUID));    // study part
+	    if (values.containsKey(Tag.Modality)) {
+		final Collection<String> modalities = values.get(Tag.Modality);
+		if (!modalities.isEmpty()) {
+		    label.append("_");
+		    label.append(getLeadModality(modalities));    // modality part
+		}
+	    }
 
-        for (final File infile : files) {
-          // Construct a unique name for the file in the DICOM data directory for this scan.
-          final File outfile = Utils.getUnique(scanDicomDataDir, infile.getName());
-          final Move moveTask = new Move();
-          moveTask.setProject(project);
-          moveTask.setFile(infile);
-          moveTask.setTofile(outfile);
-          try {
-        	  moveTask.execute();
-          } catch (BuildException e) {
-        	  publishWarning(studyDir, e.getMessage());
-          }
-          if (!infile.exists()) {
-        	  fs.remove(infile);
-          }
-          if (!outfile.exists()) {
-              publishFailure(studyDir, "unable to move " + infile + " to " + outfile);
-              continue;
-          }
-        }
-      }
+	    publishStatus(masterObj, "found DICOM study " + label.toString() + " (" + studyUID + ")");
+
+	    final File studyDir = Utils.getUnique(outdir, label.toString());
+	    studies.add(studyDir);
+	    final File scansDir = new File(studyDir, SCANS_DIR);
+	    scansDir.mkdirs();
+	    if (!studyDir.isDirectory()) {
+		publishFailure(studyDir, "unable to create image directory " + scansDir.getPath());
+		continue STUDIES;
+	    }
+
+	    final Set<String> seriesUIDs;
+	    try {
+		final Map<Integer,ConversionFailureException> failures = new HashMap<Integer,ConversionFailureException>();
+		final Map<Integer,Set<String>> seriesUIDm = fs.getUniqueValuesGivenValues(studySpec, seriesSelectionKeys, failures);
+		if (!failures.isEmpty()) {
+		    publishFailure(studyDir, "unable to determine series selection keys for study " + label);
+		    continue STUDIES;
+		}
+		seriesUIDs = seriesUIDm.get(Tag.SeriesInstanceUID);
+		if (null == seriesUIDs) {
+		    publishFailure(studyDir, "unable to determine Series Instance UIDs for study " + label);
+		    continue STUDIES;
+		}
+	    } catch (IOException e) {
+		logger.error("Skipping study " + studyUID, e);
+		publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
+		continue STUDIES;
+	    } catch (SQLException e) {
+		logger.error("Skipping study " + studyUID, e);
+		publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
+		continue STUDIES;
+	    }
+
+	    for (final String seriesUID : seriesUIDs) {
+		final Map<Integer,String> seriesSpec = new HashMap<Integer,String>(studySpec);
+		seriesSpec.put(Tag.SeriesInstanceUID, seriesUID);
+
+		final Set<File> files;
+		final Map<Integer, Set<String>> seriesNum;
+		try {
+		    final Map<Integer,ConversionFailureException> failures = new HashMap<Integer,ConversionFailureException>();
+		    files = fs.getFilesForValues(seriesSpec, failures);
+		    if (failures.isEmpty()) {
+			seriesNum = fs.getUniqueValuesFromFiles(files, Collections.singleton(Tag.SeriesNumber), failures);
+		    } else {
+			seriesNum = null;
+		    }
+		    if (!failures.isEmpty()) {
+			publishFailure(masterObj, "Skipping series " + seriesUID + " of scan " + label + ": " + failures.values());
+			continue STUDIES;
+		    }
+		} catch (IOException e) {
+		    publishFailure(masterObj, "Skipping series " + seriesUID + " of scan " + label + ": " + e.getMessage());
+		    continue STUDIES;
+		} catch (SQLException e) {
+		    publishFailure(masterObj, "Skipping series " + seriesUID + " of scan " + label + ": " + e.getMessage());
+		    continue STUDIES;
+		}
+		final File scanDir;
+		final Set<String> seriesNums = seriesNum.get(Tag.SeriesNumber);
+		if (null != seriesNums) {
+		    final Iterator<String> sni = seriesNums.iterator();
+		    if (sni.hasNext()) {
+			scanDir = new File(scansDir, sni.next());
+		    } else {
+			scanDir = scansDir;
+		    }
+		} else {
+		    scanDir = scansDir;
+		}
+
+		final File scanDicomDataDir = new File(scanDir, "DICOM");
+
+		for (final File infile : files) {
+		    // Construct a unique name for the file in the DICOM data directory for this scan.
+		    final File outfile = Utils.getUnique(scanDicomDataDir, infile.getName());
+		    final Move moveTask = new Move();
+		    moveTask.setProject(project);
+		    moveTask.setFile(infile);
+		    moveTask.setTofile(outfile);
+		    try {
+			moveTask.execute();
+		    } catch (BuildException e) {
+			publishWarning(studyDir, e.getMessage());
+		    }
+		    if (!infile.exists()) {
+			fs.remove(infile);
+		    }
+		    if (!outfile.exists()) {
+			publishFailure(studyDir, "unable to move " + infile + " to " + outfile);
+			continue;
+		    }
+		}
+	    }
+	}
+
+	// Remove any remaining empty directory trees.
+	pruneDirectoryTree(infiles);
+
+	publishSuccess(infiles[0], "done finding DICOM");
     }
 
-    // Remove any remaining empty directory trees.
-    pruneDirectoryTree(infiles);
 
-    publishSuccess(infiles[0], "done finding DICOM");
-  }
-
-
-  private String buildLabel(final Map<Integer,? extends Collection<String>> values,
-		  final Collection<Integer> keys, final String defaultLabel) {
-	  for (final int key : keys) {
-		  final Collection<String> v = values.get(key);
-		  if (null != v) {
-			  final Iterator<String> i = v.iterator();
-			  if (i.hasNext()) {
-				  final String s = i.next();
-				  if (null != s) {
-					  return s.replaceAll("[\\W]", "_");
-				  }
-			  }
-		  }
-	  }
-	  return defaultLabel;
-  }
-
-  public static String getLeadModality(final Collection<String> modalities) {
-    for (final String modality : leadModalities) {
-      if (modalities.contains(modality)) return modality;
+    private String buildLabel(final Map<Integer,? extends Collection<String>> values,
+	    final Collection<Integer> keys, final String defaultLabel) {
+	for (final int key : keys) {
+	    final Collection<String> v = values.get(key);
+	    if (null != v) {
+		final Iterator<String> i = v.iterator();
+		if (i.hasNext()) {
+		    final String s = i.next();
+		    if (null != s) {
+			return s.replaceAll("[\\W]", "_");
+		    }
+		}
+	    }
+	}
+	return defaultLabel;
     }
-    // no matches to our hierarchy of preferred lead modalities; just take the first value
-    final Iterator<String> mi = modalities.iterator();
-    return mi.hasNext() ? mi.next() : null;
-  }
 
-  /*
-   * (non-Javadoc)
-   * @see org.nrg.Restructurer#getSessions()
-   */
-  public Collection<File> getSessions() { return studies; }
-  
-
-  /**
-   * @param args First argument is the pathname of the destination directory;
-   * successive arguments are pathnames to be restructured.
-   */
-  public static void main(final String[] args) throws IOException {
-    BasicConfigurator.configure();
-
-    final File dest = new File(args[0]);
-    for (int i = 1; i < args.length; i++) {
-      final Restructurer r = new Restructurer(new File(args[i]), dest);
-      r.addStatusListener(new StatusLogger(Restructurer.class));
-      r.run();
-      System.out.println("Sessions found in " + args[i] + ": " + r.studies);
+    public static String getLeadModality(final Collection<String> modalities) {
+	for (final String modality : leadModalities) {
+	    if (modalities.contains(modality)) return modality;
+	}
+	// no matches to our hierarchy of preferred lead modalities; just take the first value
+	final Iterator<String> mi = modalities.iterator();
+	return mi.hasNext() ? mi.next() : null;
     }
-  }
+
+    /*
+     * (non-Javadoc)
+     * @see org.nrg.Restructurer#getSessions()
+     */
+    public Collection<File> getSessions() { return studies; }
+
+
+    /**
+     * @param args First argument is the pathname of the destination directory;
+     * successive arguments are pathnames to be restructured.
+     */
+    public static void main(final String[] args) throws IOException {
+	BasicConfigurator.configure();
+
+	final File dest = new File(args[0]);
+	for (int i = 1; i < args.length; i++) {
+	    final Restructurer r = new Restructurer(new File(args[i]), dest);
+	    r.addStatusListener(new StatusLogger(Restructurer.class));
+	    r.run();
+	    System.out.println("Sessions found in " + args[i] + ": " + r.studies);
+	}
+    }
 
 }

@@ -201,7 +201,7 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 
 	// compression suffixes without archiving must come after archive suffixes
 	ud.add(".gz", new Uncompressor(new GUnzip(), antProject));
-	ud.add(".Z", new Uncompressor(new GUnzip(), antProject));
+	// ud.add(".Z", new Uncompressor(new GUnzip(), antProject));	// doesn't work
 	ud.add(".bz2", new Uncompressor(new BUnzip2(), antProject));
 
 	assert root.isDirectory();	// already checked by setBaseDir() above

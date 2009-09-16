@@ -27,7 +27,7 @@ public class RestructurerTest {
     BasicConfigurator.configure();
   }
   
-  private final static File testDataDir = new File(System.getProperty("test.data.dir"));
+  private final static File testDataDir = new File(System.getProperty("sample.data.dir"));
   private final static File tmpDir = new File(System.getProperty("java.io.tmpdir"));
 
   private final Project antProject = new Project();

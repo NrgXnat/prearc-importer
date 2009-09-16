@@ -85,13 +85,13 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
   static final public XnatAttrDef sessionLabelAttrDef =
     new ConditionalAttrDef("label",
     new ContainsAssignmentRule(Tag.PatientComments, "Session"),
-    new ContainsAssignmentRule(Tag.StudyCommentsRET, "Session"),
+    new ContainsAssignmentRule(Tag.StudyComments, "Session"),
     new EqualsRule(Tag.PatientID));
 
   static final public XnatAttrDef subjectLabelAttrDef =
     new ConditionalAttrDef("subject_ID", "%s",
     new ContainsAssignmentRule(Tag.PatientComments, "Subject"),
-    new ContainsAssignmentRule(Tag.StudyCommentsRET, "Subject"),
+    new ContainsAssignmentRule(Tag.StudyComments, "Subject"),
     new EqualsRule(Tag.PatientName));
   
 

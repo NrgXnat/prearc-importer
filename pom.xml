@@ -1,6 +1,22 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
   <modelVersion>4.0.0</modelVersion>
+  <issueManagement>
+  	<system>FogBugz</system>
+  	<url>http://nrg.wustl.edu/fogbugz</url>
+  </issueManagement>
+  <ciManagement>
+  	<system>Hudson</system>
+  	<url>http://nrg.wustl.edu/hudson</url>
+  </ciManagement>
+  <scm>
+  	<developerConnection>svn+ssh://nrg.wustl.edu/opt/svn/dicom/PrearcImporter</developerConnection>
+  	<url>http://nrg.wustl.edu/svn/dicom/PrearcImporter</url>
+  </scm>
+  <organization>
+  	<name>Neuroinformatics Research Group</name>
+  	<url>http://nrg.wustl.edu</url>
+  </organization>
   <build>
     <plugins>
       <plugin>
@@ -31,6 +47,7 @@
   <packaging>jar</packaging>
   <version>xnat-1.4rc3-SNAPSHOT</version>
   <name>PrearcImporter</name>
+  <description>Utilities for extracting imaging data from archives, organizing it into sessions, extracting metadata (DICOM, ECAT, or Siemens IMA), and translating to XNAT session metadata.</description>
   <url>http://maven.apache.org</url>
   <dependencies>
     <dependency>

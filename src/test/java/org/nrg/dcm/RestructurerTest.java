@@ -1,10 +1,10 @@
 /**
- * $Id: RestructurerTest.java,v 1.10.4.1 2008/01/07 19:41:14 karchie Exp $
  * Copyright (c) 2007,2008 Washington University
  */
 package org.nrg.dcm;
 
 import java.io.File;
+import java.io.FilenameFilter;
 import java.io.IOException;
 
 import org.apache.log4j.BasicConfigurator;
@@ -71,9 +71,23 @@ public class RestructurerTest {
     System.out.println("Session directory: " + o1.list()[0]);
     final File sessionDir = new File(o1, "Sample_ID_1_MR");
     assertTrue(sessionDir.isDirectory());
-    final File rawDir = new File(sessionDir, "RAW");
+    
+    // containing three scans
+    final File rawDir = new File(sessionDir, Restructurer.SCANS_DIR);
     assertTrue(rawDir.isDirectory());
-    assertEquals(528, rawDir.list().length);
+    assertEquals(3, rawDir.list().length);
+    
+    // total of 528 .dcm.gz files
+    int fileCount = 0;
+    for (final File scanDir : rawDir.listFiles()) {
+	final File dicomDir = new File(scanDir, "DICOM");
+	fileCount += dicomDir.list(new FilenameFilter() {
+	    public boolean accept(final File dir, final String name) {
+		return name.endsWith(".dcm.gz");
+	    }
+	}).length;
+    }
+    assertEquals(528, fileCount);
     
     assertNotNull(r1);
     assertEquals(1, r1.getSessions().size());

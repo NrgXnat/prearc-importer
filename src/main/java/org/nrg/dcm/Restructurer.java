@@ -6,7 +6,6 @@ package org.nrg.dcm;
 import java.io.File;
 import java.io.IOException;
 import java.sql.SQLException;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -36,10 +35,9 @@ import org.nrg.StatusLogger;
 public final class Restructurer extends AbstractRestructurer {
     private final static String MULTIPLE_FILES = "(selected files)";
     private final static Set<Integer> patientSelectionKeys = Collections.singleton(Tag.PatientID);
-    private final static String defaultPatient = "patient";
-    private final static Set<Integer> studyLabelKeys = new LinkedHashSet<Integer>(Arrays.asList(Tag.StudyID));
-    private final static Set<Integer> seriesSelectionKeys =
-	new LinkedHashSet<Integer>(Arrays.asList(Tag.SeriesInstanceUID));
+    private final static String defaultSessionName = "session";
+    private final static Set<Integer> studyLabelKeys = Collections.singleton(Tag.StudyID);
+    private final static Set<Integer> seriesSelectionKeys = Collections.singleton(Tag.SeriesInstanceUID);
 
     private final static String[] leadModalities = { "MR", "PT", "CT", "XA" };
 
@@ -126,21 +124,10 @@ public final class Restructurer extends AbstractRestructurer {
 		continue STUDIES;
 	    }
 
-	    final StringBuilder label = new StringBuilder();
-	    label.append(buildLabel(values, patientSelectionKeys, defaultPatient));   // subject part
-	    label.append("_");
-	    label.append(buildLabel(values, studyLabelKeys, studyUID));    // study part
-	    if (values.containsKey(Tag.Modality)) {
-		final Collection<String> modalities = values.get(Tag.Modality);
-		if (!modalities.isEmpty()) {
-		    label.append("_");
-		    label.append(getLeadModality(modalities));    // modality part
-		}
-	    }
+	    final String label = buildLabel(values, patientSelectionKeys, defaultSessionName);
+	    publishStatus(masterObj, "found DICOM study " + label + " (" + studyUID + ")");
 
-	    publishStatus(masterObj, "found DICOM study " + label.toString() + " (" + studyUID + ")");
-
-	    final File studyDir = Utils.getUnique(outdir, label.toString());
+	    final File studyDir = Utils.getUnique(outdir, label);
 	    studies.add(studyDir);
 	    final File scansDir = new File(studyDir, SCANS_DIR);
 	    scansDir.mkdirs();

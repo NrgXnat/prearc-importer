@@ -69,7 +69,7 @@ public class RestructurerTest {
     // check for exactly one session directory
     assertEquals(1, o1.list().length);
     System.out.println("Session directory: " + o1.list()[0]);
-    final File sessionDir = new File(o1, "Sample_ID_1_MR");
+    final File sessionDir = new File(o1, "Sample_ID");
     assertTrue(sessionDir.isDirectory());
     
     // containing three scans

@@ -5,6 +5,7 @@
 package org.nrg;
 
 import java.io.File;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -51,13 +52,14 @@ public abstract class AbstractRestructurer implements Restructurer {
    * directories (including root) will be removed.
    * @param roots Root directories of tree to be pruned
    */
-  public static final Collection<File> pruneDirectoryTree(final File...roots) {
+  public static final Collection<File> pruneDirectoryTree(final Collection<File> roots) {
     final Collection<File> processed = new HashSet<File>();
     final Collection<File> remaining = new LinkedList<File>();
 
     final Stack<File> stack = new Stack<File>();
-    for (final File root : roots)
+    for (final File root : roots) {
       stack.push(root);
+    }
 
     while (!stack.empty()) {
       final File dir = stack.peek();
@@ -86,5 +88,15 @@ public abstract class AbstractRestructurer implements Restructurer {
       processed.add(dir);
     }
     return remaining;
+  }
+  
+  /**
+   * Walk through the directory trees starting at roots.  Remove all empty
+   * directories, so that if the tree contains no regular files, all the
+   * directories (including root) will be removed.
+   * @param roots Root directories of tree to be pruned
+   */
+  public static final Collection<File> pruneDirectoryTree(final File...roots) {
+	  return pruneDirectoryTree(Arrays.asList(roots));
   }
 }

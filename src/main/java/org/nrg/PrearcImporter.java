@@ -278,18 +278,22 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 				for (final File sessionDir : dicom) {
 					try {
 						final Writer writer = SessionBuilder.getLockedWriter(sessionDir, XML_SUFFIX);
-						final SessionBuilder builder = new SessionBuilder(sessionDir, writer,
-								new XnatAttrDef.Constant("project", project),
-								subjectLabelAttrDef, sessionLabelAttrDef);
 						try {
-							builder.setPrearchivePath(sessionDir);
-							builder.run();
+							final SessionBuilder builder = new SessionBuilder(sessionDir, writer,
+									new XnatAttrDef.Constant("project", project),
+									subjectLabelAttrDef, sessionLabelAttrDef);
+							try {
+								builder.setPrearchivePath(sessionDir);
+								SessionXMLBuilder.run(builder);
+							} finally {
+								builder.dispose();
+							}
 						} finally {
-							builder.dispose();
+							writer.close();
 						}
 					} catch (IOException e) {
-						log.warn("unable to open session writer", e);
-						publishFailure(sessionDir, "Unable to open session writer: " + e.getMessage());
+						log.warn("unable to write session", e);
+						publishFailure(sessionDir, "Unable to write session: " + e.getMessage());
 						continue;
 					} catch (SQLException e) {
 						log.warn("error extracting session metadata", e);
@@ -312,7 +316,17 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 					publishFailure(sessionDir, "Unable to open session writer: " + e.getMessage());
 					continue;
 				}
-				new PETSessionBuilder(sessionDir, writer, project).run();
+				final PETSessionBuilder builder = new PETSessionBuilder(sessionDir, writer, project);
+				try {
+					SessionXMLBuilder.run(builder);
+				} catch (IOException e) {
+					log.warn("unable to write session", e);
+					publishFailure(sessionDir, "Unable to write session: " + e.getMessage());
+				} catch (SQLException e) {
+					throw new RuntimeException(e);	// can't happen
+				} catch (MultipleSessionException e) {
+					throw new RuntimeException(e);	// also can't happen
+				}
 			}
 
 

@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2007-2009 Washington University
+ * Copyright (c) 2007-2010 Washington University
  */
 package org.nrg.dcm;
 
@@ -21,17 +21,15 @@ import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.Move;
 import org.dcm4che2.data.Tag;
-
-import org.nrg.attr.ConversionFailureException;
-import org.nrg.attr.Utils;
 import org.nrg.AbstractRestructurer;
 import org.nrg.StatusLogger;
-
+import org.nrg.attr.ConversionFailureException;
+import org.nrg.attr.Utils;
 
 /**
  * Converts an arbitrary directory structure of DICOM files
  * into a structure we like.
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  */
 public final class Restructurer extends AbstractRestructurer {
 	private final static String MULTIPLE_FILES = "(selected files)";
@@ -220,7 +218,14 @@ public final class Restructurer extends AbstractRestructurer {
 
 					final File scanDicomDataDir = new File(scanDir, "DICOM");
 
-					for (final File infile : files) {
+					for (File infile : files) {
+						try {
+							infile = Decompress.dicomObject2File(Decompress.decompress_image(infile), infile);
+						}
+						catch (Throwable e) {
+							publishFailure(masterObj, "Decompression error :" + e + ". Storing in original format.");
+						}
+
 						// Construct a unique name for the file in the DICOM data directory for this scan.
 						final File outfile = Utils.getUnique(scanDicomDataDir, infile.getName());
 						final Move moveTask = new Move();

@@ -66,9 +66,9 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>log4j</groupId>
-      <artifactId>log4j</artifactId>
-      <version>1.2.15</version>
+      <artifactId>DicomUtils</artifactId>
+      <version>1.0</version>
+      <groupId>org.nrg</groupId>
     </dependency>
     <dependency>
     	<groupId>ant</groupId>
@@ -89,6 +89,17 @@
       <groupId>org.nrg</groupId>
       <artifactId>ecat4xnat</artifactId>
       <version>1.4</version>
+    </dependency>
+    <dependency>
+    	<groupId>org.slf4j</groupId>
+    	<artifactId>slf4j-api</artifactId>
+    	<version>1.5.0</version>
+    </dependency>
+    <dependency>
+    	<groupId>org.slf4j</groupId>
+    	<artifactId>slf4j-simple</artifactId>
+    	<version>1.5.0</version>
+    	<scope>test</scope>
     </dependency>
   </dependencies>
 </project>

@@ -15,8 +15,6 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
-import org.apache.log4j.BasicConfigurator;
-import org.apache.log4j.Logger;
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.Move;
@@ -25,6 +23,8 @@ import org.nrg.AbstractRestructurer;
 import org.nrg.StatusLogger;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.Utils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Converts an arbitrary directory structure of DICOM files
@@ -50,7 +50,7 @@ public final class Restructurer extends AbstractRestructurer {
 
 	private final static String[] leadModalities = { "MR", "PT", "CT", "XA" };
 
-	private final Logger logger = Logger.getLogger(Restructurer.class);
+	private final Logger logger = LoggerFactory.getLogger(Restructurer.class);
 
 	private final Collection<File> infiles;
 	private final File outdir;
@@ -300,8 +300,6 @@ public final class Restructurer extends AbstractRestructurer {
 	 * successive arguments are pathnames to be restructured.
 	 */
 	public static void main(final String[] args) throws IOException {
-		BasicConfigurator.configure();
-
 		final File dest = new File(args[0]);
 		for (int i = 1; i < args.length; i++) {
 			final Restructurer r = new Restructurer(new File(args[i]), dest);

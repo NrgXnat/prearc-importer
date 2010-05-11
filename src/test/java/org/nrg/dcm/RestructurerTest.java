@@ -1,13 +1,11 @@
 /**
- * Copyright (c) 2007,2008 Washington University
+ * Copyright (c) 2007,2008,2010 Washington University
  */
 package org.nrg.dcm;
 
 import java.io.File;
 import java.io.FilenameFilter;
 import java.io.IOException;
-
-import org.apache.log4j.BasicConfigurator;
 
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.Copy;
@@ -19,14 +17,10 @@ import static org.junit.Assert.*;
 import org.junit.Test;
 
 /**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  *
  */
 public class RestructurerTest {
-  static {
-    BasicConfigurator.configure();
-  }
-  
   private final static File testDataDir = new File(System.getProperty("sample.data.dir"));
   private final static File tmpDir = new File(System.getProperty("java.io.tmpdir"));
 

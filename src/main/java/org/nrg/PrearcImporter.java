@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2007-2009 Washington University
+ * Copyright (c) 2007-2010 Washington University
  */
 package org.nrg;
 
@@ -18,7 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.HashSet;
 
-import org.apache.log4j.Logger;
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.BUnzip2;
@@ -40,12 +39,14 @@ import org.nrg.dcm.xnat.XnatAttrDef;
 import org.nrg.ecat.Variable;
 import org.nrg.ecat.xnat.PETSessionBuilder;
 import org.nrg.session.SessionBuilder.MultipleSessionException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 
 /**
  * Trawls through a directory tree to reorganize into a nice prearchive format
  * and build session XML for all contained data
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  */
 public final class PrearcImporter implements StatusPublisher,Runnable {
 	private static final String IMA_FILE_REGEX = ".*\\.[iI][mM][aA]\\z";	// IMA files end in .ima
@@ -65,7 +66,7 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 		}
 	};
 
-	private final Logger log = Logger.getLogger(PrearcImporter.class);
+	private final Logger log = LoggerFactory.getLogger(PrearcImporter.class);
 	private final ConcreteStatusPublisher publisher = new ConcreteStatusPublisher();
 	private final StatusListener listener = new StatusListener() {
 		public void notify(StatusMessage m) { publisher.publish(m); }
@@ -509,7 +510,6 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 	 * @param args pathnames of destination and source directories
 	 */
 	public static void main(String[] args) {
-		org.apache.log4j.BasicConfigurator.configure();
 		final String buildString = System.getProperty("ima2xml.cmd");
 		final String[] buildXMLfromIMA = null == buildString ?
 				new String[]{"echo", "No IMA build command defined for "} : buildString.split("\\s");

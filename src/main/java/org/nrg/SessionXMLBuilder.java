@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2009 Washington University
+ * Copyright (c) 2009,2010 Washington University
  */
 package org.nrg;
 
@@ -16,15 +16,15 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import org.apache.log4j.Logger;
 import org.nrg.dcm.xnat.SessionBuilder;
 import org.nrg.dcm.xnat.XnatAttrDef;
 import org.nrg.ecat.xnat.PETSessionBuilder;
 import org.nrg.session.SessionBuilder.MultipleSessionException;
 import org.nrg.xdat.bean.XnatImagesessiondataBean;
+import org.slf4j.LoggerFactory;
 
 /**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  *
  */
 public final class SessionXMLBuilder {
@@ -50,7 +50,7 @@ public final class SessionXMLBuilder {
 				builder.dispose();
 			}
 		} catch (Throwable e) {
-			Logger.getLogger(SessionXMLBuilder.class).trace("no valid DICOM series found in " + dir, e);
+			LoggerFactory.getLogger(SessionXMLBuilder.class).trace("no valid DICOM series found in " + dir, e);
 			return null;
 		}
 	}
@@ -64,7 +64,7 @@ public final class SessionXMLBuilder {
 				// TODO: dispose?
 			}
 		} catch (Throwable e) {
-			Logger.getLogger(SessionXMLBuilder.class).trace("no valid ECAT data found in " + dir, e);
+			LoggerFactory.getLogger(SessionXMLBuilder.class).trace("no valid ECAT data found in " + dir, e);
 			return null;
 		}
 	}
@@ -77,7 +77,7 @@ public final class SessionXMLBuilder {
 			bean = tryEcat(dir, fields);
 		}
 		if (null == bean) {
-			Logger.getLogger(SessionXMLBuilder.class).info("No DICOM or ECAT data found in " + dir);
+			LoggerFactory.getLogger(SessionXMLBuilder.class).info("No DICOM or ECAT data found in " + dir);
 			return false;
 		} else {
 			final Writer writer = new FileWriter(xml);
@@ -110,7 +110,7 @@ public final class SessionXMLBuilder {
 			} else if (cause instanceof MultipleSessionException) {
 				throw (MultipleSessionException)cause;
 			} else {
-				Logger.getLogger(SessionXMLBuilder.class).warn("unexpected exception type", e);
+				LoggerFactory.getLogger(SessionXMLBuilder.class).warn("unexpected exception type", e);
 				throw new RuntimeException(cause);
 			}
 		}

@@ -1,14 +1,14 @@
 /**
- * $Id: StatusLogger.java,v 1.4.4.1 2008/01/09 16:47:12 karchie Exp $
- * Copyright (c) 2007 Washington University
+ * Copyright (c) 2007,2010 Washington University
  */
 package org.nrg;
 
-import org.apache.log4j.Logger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 
 /**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  *
  */
 public final class StatusLogger implements StatusListener {
@@ -16,7 +16,7 @@ public final class StatusLogger implements StatusListener {
   private StatusMessage lastMessage;
   
   public StatusLogger(final Class<?> source) {
-    log = Logger.getLogger(source);
+    log = LoggerFactory.getLogger(source);
   }
   
   /* (non-Javadoc)

@@ -1,6 +1,5 @@
 /**
- * $Id: UnzipperTest.java,v 1.1 2007/04/05 14:45:58 karchie Exp $
- * Copyright (c) 2007 Washington University
+ * Copyright (c) 2007,2010 Washington University
  */
 package org.nrg;
 
@@ -17,7 +16,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  *
  */
 public class UnzipperTest {
@@ -28,10 +27,6 @@ public class UnzipperTest {
   private final static String suffix = ".zip";
   
   final Project project = new Project();
-  
-  static {
-    org.apache.log4j.BasicConfigurator.configure();
-  }
   
   @Before
   public final void createWorkingDir() {

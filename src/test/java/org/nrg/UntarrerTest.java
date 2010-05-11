@@ -1,6 +1,5 @@
 /**
- * $Id: UntarrerTest.java,v 1.1 2007/04/04 21:22:44 karchie Exp $
- * Copyright (c) 2007 Washington University
+ * Copyright (c) 2007,2010 Washington University
  */
 package org.nrg;
 
@@ -20,7 +19,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  *
  */
 public class UntarrerTest {
@@ -34,8 +33,6 @@ public class UntarrerTest {
     methods.put(".tar", "none");
     methods.put(".tar.gz", "gzip");
     methods.put(".tar.bz2", "bzip2");
-    
-    org.apache.log4j.BasicConfigurator.configure();
   }
   
   final Project project = new Project();

@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.SortedMap;
 
-import org.apache.log4j.BasicConfigurator;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.Move;
 
@@ -27,7 +26,7 @@ import org.nrg.attr.Utils;
 /**
  * Converts an arbitrary arrangement of ECAT files into a
  * directory structure we like.
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  *
  */
 public final class Restructurer extends AbstractRestructurer {
@@ -190,8 +189,6 @@ public final class Restructurer extends AbstractRestructurer {
 	 * successive arguments are pathnames to be restructured.
 	 */
 	public static void main(final String[] args) throws IOException {
-		BasicConfigurator.configure();
-
 		final Variable[] sessionVars = { Variable.PATIENT_ID };
 		final String sessionFormat = "%1$s";
 

@@ -20,11 +20,14 @@ import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.Move;
 import org.dcm4che2.data.Tag;
 import org.nrg.AbstractRestructurer;
-import org.nrg.StatusLogger;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.Utils;
+import org.nrg.status.LoggerStatusReporter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.google.common.base.Predicate;
+import com.google.common.collect.Sets;
 
 /**
  * Converts an arbitrary directory structure of DICOM files
@@ -243,9 +246,9 @@ public final class Restructurer extends AbstractRestructurer {
 						}
 					}
 					try {
-						fs.remove(new org.nrg.dcm.Utils.Filter<File>(files) {
-							public boolean filter(final File f) { return !f.exists(); }
-						});
+						fs.remove(Sets.filter(files, new Predicate<File>() {
+							public boolean apply(final File f) { return !f.exists(); }
+						}));
 					} catch (SQLException e) {
 						logger.warn("unable to remove some moved files from metadata store", e);
 					}
@@ -303,7 +306,7 @@ public final class Restructurer extends AbstractRestructurer {
 		final File dest = new File(args[0]);
 		for (int i = 1; i < args.length; i++) {
 			final Restructurer r = new Restructurer(new File(args[i]), dest);
-			r.addStatusListener(new StatusLogger(Restructurer.class));
+			r.addStatusListener(new LoggerStatusReporter(Restructurer.class));
 			r.run();
 			System.out.println("Sessions found in " + args[i] + ": " + r.studies);
 		}

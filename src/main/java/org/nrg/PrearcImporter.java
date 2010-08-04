@@ -3,9 +3,12 @@
  */
 package org.nrg;
 
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileFilter;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.io.Writer;
 
 import java.sql.SQLException;
@@ -38,7 +41,12 @@ import org.nrg.dcm.xnat.SessionBuilder;
 import org.nrg.dcm.xnat.XnatAttrDef;
 import org.nrg.ecat.Variable;
 import org.nrg.ecat.xnat.PETSessionBuilder;
-import org.nrg.session.SessionBuilder.MultipleSessionException;
+import org.nrg.session.SessionBuilder.NoUniqueSessionException;
+import org.nrg.status.BasicStatusPublisher;
+import org.nrg.status.StatusListenerI;
+import org.nrg.status.LoggerStatusReporter;
+import org.nrg.status.StatusMessage;
+import org.nrg.status.StatusPublisherI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,7 +56,7 @@ import org.slf4j.LoggerFactory;
  * and build session XML for all contained data
  * @author Kevin A. Archie <karchie@wustl.edu>
  */
-public final class PrearcImporter implements StatusPublisher,Runnable {
+public final class PrearcImporter implements StatusPublisherI,Runnable {
 	private static final String IMA_FILE_REGEX = ".*\\.[iI][mM][aA]\\z";	// IMA files end in .ima
 	private static final String XML_SUFFIX = ".xml";
 
@@ -67,8 +75,8 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 	};
 
 	private final Logger log = LoggerFactory.getLogger(PrearcImporter.class);
-	private final ConcreteStatusPublisher publisher = new ConcreteStatusPublisher();
-	private final StatusListener listener = new StatusListener() {
+	private final BasicStatusPublisher publisher = new BasicStatusPublisher();
+	private final StatusListenerI listener = new StatusListenerI() {
 		public void notify(StatusMessage m) { publisher.publish(m); }
 	};
 
@@ -278,19 +286,14 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 			if (null != dicom) {
 				for (final File sessionDir : dicom) {
 					try {
-						final Writer writer = SessionBuilder.getLockedWriter(sessionDir, XML_SUFFIX);
+						final SessionBuilder builder = new SessionBuilder(sessionDir,
+								new XnatAttrDef.Constant("project", project),
+								subjectLabelAttrDef, sessionLabelAttrDef);
 						try {
-							final SessionBuilder builder = new SessionBuilder(sessionDir, writer,
-									new XnatAttrDef.Constant("project", project),
-									subjectLabelAttrDef, sessionLabelAttrDef);
-							try {
-								builder.setPrearchivePath(sessionDir);
-								SessionXMLBuilder.run(builder);
-							} finally {
-								builder.dispose();
-							}
+							builder.setPrearchivePath(sessionDir);
+							SessionXMLBuilder.run(builder);
 						} finally {
-							writer.close();
+							builder.dispose();
 						}
 					} catch (IOException e) {
 						log.warn("unable to write session", e);
@@ -300,7 +303,7 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 						log.warn("error extracting session metadata", e);
 						publishFailure(sessionDir, "Error extracting session metadata: " + e.getMessage());
 						continue;
-					} catch (MultipleSessionException e) {
+					} catch (NoUniqueSessionException e) {
 						log.warn(sessionDir + " does not contain a single session", e);
 						publishFailure(sessionDir, e.getMessage());
 						continue;
@@ -312,7 +315,14 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 				publishStatus(root, "creating XML for ECAT session " + sessionDir.getName());
 				final Writer writer;
 				try {
-					writer = SessionBuilder.getLockedWriter(sessionDir, XML_SUFFIX);
+					final File sessionXML = new File(sessionDir.getPath() + XML_SUFFIX);
+					final FileOutputStream fos = new FileOutputStream(sessionXML);
+					try {
+						fos.getChannel().lock();
+					} catch (IOException e) {
+						log.error("Unable to obtain lock for session writer", e);
+					}
+					writer = new BufferedWriter(new OutputStreamWriter(fos));
 				} catch (IOException e) {
 					publishFailure(sessionDir, "Unable to open session writer: " + e.getMessage());
 					continue;
@@ -325,7 +335,7 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 					publishFailure(sessionDir, "Unable to write session: " + e.getMessage());
 				} catch (SQLException e) {
 					throw new RuntimeException(e);	// can't happen
-				} catch (MultipleSessionException e) {
+				} catch (NoUniqueSessionException e) {
 					throw new RuntimeException(e);	// also can't happen
 				}
 			}
@@ -476,14 +486,14 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 	/* (non-Javadoc)
 	 * @see org.nrg.StatusPublisher#addStatusListener(org.nrg.StatusListener)
 	 */
-	public void addStatusListener(final StatusListener l) {
+	public void addStatusListener(final StatusListenerI l) {
 		publisher.addStatusListener(l);
 	}
 
 	/* (non-Javadoc)
 	 * @see org.nrg.StatusPublisher#removeStatusListener(org.nrg.StatusListener)
 	 */
-	public void removeStatusListener(final StatusListener l) {
+	public void removeStatusListener(final StatusListenerI l) {
 		publisher.removeStatusListener(l);
 	}
 
@@ -523,7 +533,7 @@ public final class PrearcImporter implements StatusPublisher,Runnable {
 				final File newarc = new File(args[0]);
 				for (int i = 1; i < args.length; i+=2) {
 					final PrearcImporter pw = new PrearcImporter(args[i+1], newarc, new File(args[i]), buildXMLfromIMA, buildXMLfromIMAEnv);
-					pw.addStatusListener(new StatusLogger(PrearcImporter.class));
+					pw.addStatusListener(new LoggerStatusReporter(PrearcImporter.class));
 					pw.run();
 					System.out.println("Found sessions: " + pw.getSessions());
 				}

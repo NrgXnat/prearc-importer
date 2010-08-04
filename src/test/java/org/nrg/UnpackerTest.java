@@ -1,6 +1,5 @@
 /**
- * $Id: UnpackerTest.java,v 1.1 2007/04/04 19:29:35 karchie Exp $
- * Copyright (c) 2007 Washington University
+ * Copyright (c) 2007,2010 Washington University
  */
 package org.nrg;
 
@@ -10,238 +9,240 @@ import java.util.HashMap;
 import static org.junit.Assert.*;
 
 import org.junit.Test;
+import org.nrg.status.StatusListenerI;
+import org.nrg.status.StatusMessage;
 
 /**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@wustl.edu>
  */
 public class UnpackerTest {
-  final static File testDataDir = new File("src/test/data");
-  final static File textFile1 = new File(testDataDir, "file1.txt");
-  final static File textFile2 = new File(testDataDir, "file2.txt");
-  final static File subDir1 = new File(testDataDir, "subdir1");
-  
-  static {
-    assertTrue(testDataDir.isDirectory());
-    assertTrue(textFile1.isFile());
-    assertTrue(textFile2.isFile());
-    assertTrue(subDir1.isDirectory());
-  }
-  
-  
-  /**
-   * Test method for {@link org.nrg.Unpacker#unpack(java.io.File)}.
-   */
-  @Test
-  public final void testUnpackFile() {
-    final Map<String,File> vals = new HashMap<String,File>();
-    
-    final Unpacker up = new Unpacker() {
-      public void unpack(final File file, final File dest) {
-	vals.put("file", file);
-	vals.put("dest", dest);
-      }
-    };
-    
-    assertFalse(vals.containsKey("file"));
-    assertFalse(vals.containsKey("dest"));
-    up.unpack(testDataDir);
-    assertTrue(vals.containsKey("file"));
-    assertEquals(testDataDir, vals.get("file"));
-    assertTrue(vals.containsKey("dest"));
-    assertNull(vals.get("dest"));
-  }
+	final static File testDataDir = new File("src/test/data");
+	final static File textFile1 = new File(testDataDir, "file1.txt");
+	final static File textFile2 = new File(testDataDir, "file2.txt");
+	final static File subDir1 = new File(testDataDir, "subdir1");
 
-  /**
-   * Test method for {@link org.nrg.Unpacker#addStatusListener(org.nrg.StatusListener)}.
-   */
-  @Test
-  public final void testAddStatusListener() {
-    final Map<Object,String> messages = new HashMap<Object,String>();
-    
-    final Unpacker up = new Unpacker() {
-      public void unpack(final File file, final File dest) {
-	publishStatus(file, "unpacking");
-	publishStatus(dest, "into");
-      }
-    };
-    
-    up.addStatusListener(new StatusListener() {
-      public void notify(final StatusMessage m) {
-	assertFalse(messages.containsKey(m.getSource()));
-	messages.put(m.getSource(), m.getMessage());
-      }
-    });
-    
-    assertFalse(messages.containsKey(textFile1));
-    assertFalse(messages.containsKey(testDataDir));
-    up.unpack(textFile1, testDataDir);
-    
-    assertTrue(messages.containsKey(textFile1));
-    assertEquals("unpacking", messages.get(textFile1));
-    assertTrue(messages.containsKey(testDataDir));
-    assertEquals("into", messages.get(testDataDir));
-  }
+	static {
+		assertTrue(testDataDir.isDirectory());
+		assertTrue(textFile1.isFile());
+		assertTrue(textFile2.isFile());
+		assertTrue(subDir1.isDirectory());
+	}
 
-  /**
-   * Test method for {@link org.nrg.Unpacker#removeStatusListener(org.nrg.StatusListener)}.
-   */
-  @Test
-  public final void testRemoveStatusListener() {
-    final Map<Object,Object> messages = new HashMap<Object,Object>();
-    
-    final Unpacker up = new Unpacker() {
-      public void unpack(final File file, final File dest) {
-	publishStatus(file, file.getName());
-	publishStatus(dest, dest.getName());
-      }
-    };
-    
-    final StatusListener lf = new StatusListener() {
-      public void notify(final StatusMessage m) {
-	assertFalse(messages.containsKey(m.getSource()));
-	messages.put(m.getSource(), m.getMessage());
-      }
-    };
-    
-    final StatusListener lb = new StatusListener() {
-      public void notify(final StatusMessage m) {
-	assertFalse(messages.containsKey(m.getMessage()));
-	messages.put(m.getMessage(), m.getSource());
-      }
-    };
-    
-    up.addStatusListener(lf);
-    up.addStatusListener(lb);
-    assertFalse(messages.containsKey(textFile1));
-    assertFalse(messages.containsKey(testDataDir));
-    up.unpack(textFile1, testDataDir);
-    
-    assertTrue(messages.containsKey(textFile1));
-    assertEquals(textFile1.getName(), messages.get(textFile1));
-    assertTrue(messages.containsKey(testDataDir));
-    assertEquals(testDataDir.getName(), messages.get(testDataDir));
 
-    assertFalse(messages.containsKey(textFile2.getName()));
-    assertFalse(messages.containsKey(subDir1.getName()));
-    up.removeStatusListener(lf);
-    up.unpack(textFile2, subDir1);
-    
-    // removed listener shouldn't be recording messages
-    assertFalse(messages.containsKey(textFile2));
-    assertFalse(messages.containsKey(subDir1));
-    
-    // other listener still should.
-    assertTrue(messages.containsKey(textFile2.getName()));
-    assertEquals(textFile2, messages.get(textFile2.getName()));
-    assertTrue(messages.containsKey(subDir1.getName()));
-    assertEquals(subDir1, messages.get(subDir1.getName()));
-  }
+	/**
+	 * Test method for {@link org.nrg.Unpacker#unpack(java.io.File)}.
+	 */
+	@Test
+	public final void testUnpackFile() {
+		final Map<String,File> vals = new HashMap<String,File>();
 
-  /**
-   * Test method for {@link org.nrg.Unpacker#publishStatus(java.lang.Object, java.lang.String)}.
-   */
-  @Test
-  public final void testPublishStatus() {
-    final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
-    
-    final Unpacker up = new Unpacker() {
-      public void unpack(final File file, final File dest) {
-	publishStatus(file, "unpacking");
-	publishStatus(dest, "into");
-      }
-    };
+		final Unpacker up = new Unpacker() {
+			public void unpack(final File file, final File dest) {
+				vals.put("file", file);
+				vals.put("dest", dest);
+			}
+		};
 
-    up.addStatusListener(new StatusListener() {
-      public void notify(final StatusMessage m) {
-	assertFalse(messages.containsKey(m.getSource()));
-	messages.put(m.getSource(), m);
-      }
-    });
-    
-    assertFalse(messages.containsKey(textFile1));
-    up.unpack(textFile1, subDir1);
-    assertTrue(messages.containsKey(textFile1));
-    assertEquals(StatusMessage.Status.PROCESSING, messages.get(textFile1).getStatus());
-  }
+		assertFalse(vals.containsKey("file"));
+		assertFalse(vals.containsKey("dest"));
+		up.unpack(testDataDir);
+		assertTrue(vals.containsKey("file"));
+		assertEquals(testDataDir, vals.get("file"));
+		assertTrue(vals.containsKey("dest"));
+		assertNull(vals.get("dest"));
+	}
 
-  /**
-   * Test method for {@link org.nrg.Unpacker#publishWarning(java.lang.Object, java.lang.String)}.
-   */
-  @Test
-  public final void testPublishWarning() {
-    final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
-    
-    final Unpacker up = new Unpacker() {
-      public void unpack(final File file, final File dest) {
-	publishWarning(file, "unpacking");
-	publishWarning(dest, "into");
-      }
-    };
+	/**
+	 * Test method for {@link org.nrg.Unpacker#addStatusListener(org.nrg.status.StatusListener)}.
+	 */
+	@Test
+	public final void testAddStatusListener() {
+		final Map<Object,String> messages = new HashMap<Object,String>();
 
-    up.addStatusListener(new StatusListener() {
-      public void notify(final StatusMessage m) {
-	assertFalse(messages.containsKey(m.getSource()));
-	messages.put(m.getSource(), m);
-      }
-    });
-    
-    assertFalse(messages.containsKey(textFile1));
-    up.unpack(textFile1, subDir1);
-    assertTrue(messages.containsKey(textFile1));
-    assertEquals(StatusMessage.Status.WARNING, messages.get(textFile1).getStatus());
-  }
+		final Unpacker up = new Unpacker() {
+			public void unpack(final File file, final File dest) {
+				publishStatus(file, "unpacking");
+				publishStatus(dest, "into");
+			}
+		};
 
-  /**
-   * Test method for {@link org.nrg.Unpacker#publishFailure(java.lang.Object, java.lang.String)}.
-   */
-  @Test
-  public final void testPublishFailure() {
-    final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
-    
-    final Unpacker up = new Unpacker() {
-      public void unpack(final File file, final File dest) {
-	publishFailure(file, "unpacking");
-	publishFailure(dest, "into");
-      }
-    };
+		up.addStatusListener(new StatusListenerI() {
+			public void notify(final StatusMessage m) {
+				assertFalse(messages.containsKey(m.getSource()));
+				messages.put(m.getSource(), m.getMessage());
+			}
+		});
 
-    up.addStatusListener(new StatusListener() {
-      public void notify(final StatusMessage m) {
-	assertFalse(messages.containsKey(m.getSource()));
-	messages.put(m.getSource(), m);
-      }
-    });
-    
-    assertFalse(messages.containsKey(textFile1));
-    up.unpack(textFile1, subDir1);
-    assertTrue(messages.containsKey(textFile1));
-    assertEquals(StatusMessage.Status.FAILED, messages.get(textFile1).getStatus());
-  }
+		assertFalse(messages.containsKey(textFile1));
+		assertFalse(messages.containsKey(testDataDir));
+		up.unpack(textFile1, testDataDir);
 
-  /**
-   * Test method for {@link org.nrg.Unpacker#publishSuccess(java.lang.Object, java.lang.String)}.
-   */
-  @Test
-  public final void testPublishSuccess() {
-    final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
-    
-    final Unpacker up = new Unpacker() {
-      public void unpack(final File file, final File dest) {
-	publishSuccess(file, "unpacking");
-	publishSuccess(dest, "into");
-      }
-    };
+		assertTrue(messages.containsKey(textFile1));
+		assertEquals("unpacking", messages.get(textFile1));
+		assertTrue(messages.containsKey(testDataDir));
+		assertEquals("into", messages.get(testDataDir));
+	}
 
-    up.addStatusListener(new StatusListener() {
-      public void notify(final StatusMessage m) {
-	assertFalse(messages.containsKey(m.getSource()));
-	messages.put(m.getSource(), m);
-      }
-    });
-    
-    assertFalse(messages.containsKey(textFile1));
-    up.unpack(textFile1, subDir1);
-    assertTrue(messages.containsKey(textFile1));
-    assertEquals(StatusMessage.Status.COMPLETED, messages.get(textFile1).getStatus());
-  }
+	/**
+	 * Test method for {@link org.nrg.Unpacker#removeStatusListener(org.nrg.status.StatusListener)}.
+	 */
+	@Test
+	public final void testRemoveStatusListener() {
+		final Map<Object,Object> messages = new HashMap<Object,Object>();
+
+		final Unpacker up = new Unpacker() {
+			public void unpack(final File file, final File dest) {
+				publishStatus(file, file.getName());
+				publishStatus(dest, dest.getName());
+			}
+		};
+
+		final StatusListenerI lf = new StatusListenerI() {
+			public void notify(final StatusMessage m) {
+				assertFalse(messages.containsKey(m.getSource()));
+				messages.put(m.getSource(), m.getMessage());
+			}
+		};
+
+		final StatusListenerI lb = new StatusListenerI() {
+			public void notify(final StatusMessage m) {
+				assertFalse(messages.containsKey(m.getMessage()));
+				messages.put(m.getMessage(), m.getSource());
+			}
+		};
+
+		up.addStatusListener(lf);
+		up.addStatusListener(lb);
+		assertFalse(messages.containsKey(textFile1));
+		assertFalse(messages.containsKey(testDataDir));
+		up.unpack(textFile1, testDataDir);
+
+		assertTrue(messages.containsKey(textFile1));
+		assertEquals(textFile1.getName(), messages.get(textFile1));
+		assertTrue(messages.containsKey(testDataDir));
+		assertEquals(testDataDir.getName(), messages.get(testDataDir));
+
+		assertFalse(messages.containsKey(textFile2.getName()));
+		assertFalse(messages.containsKey(subDir1.getName()));
+		up.removeStatusListener(lf);
+		up.unpack(textFile2, subDir1);
+
+		// removed listener shouldn't be recording messages
+		assertFalse(messages.containsKey(textFile2));
+		assertFalse(messages.containsKey(subDir1));
+
+		// other listener still should.
+		assertTrue(messages.containsKey(textFile2.getName()));
+		assertEquals(textFile2, messages.get(textFile2.getName()));
+		assertTrue(messages.containsKey(subDir1.getName()));
+		assertEquals(subDir1, messages.get(subDir1.getName()));
+	}
+
+	/**
+	 * Test method for {@link org.nrg.Unpacker#publishStatus(java.lang.Object, java.lang.String)}.
+	 */
+	@Test
+	public final void testPublishStatus() {
+		final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
+
+		final Unpacker up = new Unpacker() {
+			public void unpack(final File file, final File dest) {
+				publishStatus(file, "unpacking");
+				publishStatus(dest, "into");
+			}
+		};
+
+		up.addStatusListener(new StatusListenerI() {
+			public void notify(final StatusMessage m) {
+				assertFalse(messages.containsKey(m.getSource()));
+				messages.put(m.getSource(), m);
+			}
+		});
+
+		assertFalse(messages.containsKey(textFile1));
+		up.unpack(textFile1, subDir1);
+		assertTrue(messages.containsKey(textFile1));
+		assertEquals(StatusMessage.Status.PROCESSING, messages.get(textFile1).getStatus());
+	}
+
+	/**
+	 * Test method for {@link org.nrg.Unpacker#publishWarning(java.lang.Object, java.lang.String)}.
+	 */
+	@Test
+	public final void testPublishWarning() {
+		final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
+
+		final Unpacker up = new Unpacker() {
+			public void unpack(final File file, final File dest) {
+				publishWarning(file, "unpacking");
+				publishWarning(dest, "into");
+			}
+		};
+
+		up.addStatusListener(new StatusListenerI() {
+			public void notify(final StatusMessage m) {
+				assertFalse(messages.containsKey(m.getSource()));
+				messages.put(m.getSource(), m);
+			}
+		});
+
+		assertFalse(messages.containsKey(textFile1));
+		up.unpack(textFile1, subDir1);
+		assertTrue(messages.containsKey(textFile1));
+		assertEquals(StatusMessage.Status.WARNING, messages.get(textFile1).getStatus());
+	}
+
+	/**
+	 * Test method for {@link org.nrg.Unpacker#publishFailure(java.lang.Object, java.lang.String)}.
+	 */
+	@Test
+	public final void testPublishFailure() {
+		final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
+
+		final Unpacker up = new Unpacker() {
+			public void unpack(final File file, final File dest) {
+				publishFailure(file, "unpacking");
+				publishFailure(dest, "into");
+			}
+		};
+
+		up.addStatusListener(new StatusListenerI() {
+			public void notify(final StatusMessage m) {
+				assertFalse(messages.containsKey(m.getSource()));
+				messages.put(m.getSource(), m);
+			}
+		});
+
+		assertFalse(messages.containsKey(textFile1));
+		up.unpack(textFile1, subDir1);
+		assertTrue(messages.containsKey(textFile1));
+		assertEquals(StatusMessage.Status.FAILED, messages.get(textFile1).getStatus());
+	}
+
+	/**
+	 * Test method for {@link org.nrg.Unpacker#publishSuccess(java.lang.Object, java.lang.String)}.
+	 */
+	@Test
+	public final void testPublishSuccess() {
+		final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
+
+		final Unpacker up = new Unpacker() {
+			public void unpack(final File file, final File dest) {
+				publishSuccess(file, "unpacking");
+				publishSuccess(dest, "into");
+			}
+		};
+
+		up.addStatusListener(new StatusListenerI() {
+			public void notify(final StatusMessage m) {
+				assertFalse(messages.containsKey(m.getSource()));
+				messages.put(m.getSource(), m);
+			}
+		});
+
+		assertFalse(messages.containsKey(textFile1));
+		up.unpack(textFile1, subDir1);
+		assertTrue(messages.containsKey(textFile1));
+		assertEquals(StatusMessage.Status.COMPLETED, messages.get(textFile1).getStatus());
+	}
 }

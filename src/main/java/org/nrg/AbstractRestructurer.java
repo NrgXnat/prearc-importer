@@ -1,6 +1,5 @@
 /**
- * $Id: AbstractRestructurer.java,v 1.7.4.1 2008/01/07 19:40:10 karchie Exp $
- * Copyright (c) 2007,2008 Washington University
+ * Copyright (c) 2007,2008,2010 Washington University
  */
 package org.nrg;
 
@@ -12,11 +11,15 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.Stack;
 
+import org.nrg.status.BasicStatusPublisher;
+import org.nrg.status.StatusListenerI;
+import org.nrg.status.StatusMessage;
+
 /**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie <karchie@nwustl.edu>
  */
 public abstract class AbstractRestructurer implements Restructurer {
-  private final ConcreteStatusPublisher publisher = new ConcreteStatusPublisher();
+  private final BasicStatusPublisher publisher = new BasicStatusPublisher();
 
   protected final void publishStatus(final Object o, final String message) {
     publisher.publish(new StatusMessage(o, StatusMessage.Status.PROCESSING, message));
@@ -34,11 +37,11 @@ public abstract class AbstractRestructurer implements Restructurer {
     publisher.publish(new StatusMessage(o, StatusMessage.Status.COMPLETED, message));
   }
 
-  public final void addStatusListener(final StatusListener l) {
+  public final void addStatusListener(final StatusListenerI l) {
     publisher.addStatusListener(l);
   }
 
-  public final void removeStatusListener(final StatusListener l) {
+  public final void removeStatusListener(final StatusListenerI l) {
     publisher.removeStatusListener(l);
   }
 

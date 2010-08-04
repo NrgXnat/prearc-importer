@@ -19,7 +19,7 @@ import java.util.concurrent.Executors;
 import org.nrg.dcm.xnat.SessionBuilder;
 import org.nrg.dcm.xnat.XnatAttrDef;
 import org.nrg.ecat.xnat.PETSessionBuilder;
-import org.nrg.session.SessionBuilder.MultipleSessionException;
+import org.nrg.session.SessionBuilder.NoUniqueSessionException;
 import org.nrg.xdat.bean.XnatImagesessiondataBean;
 import org.slf4j.LoggerFactory;
 
@@ -96,7 +96,7 @@ public final class SessionXMLBuilder {
 	}
 	
 	static boolean run(final Runnable builder)
-	throws IOException,SQLException,MultipleSessionException {
+	throws IOException,SQLException,NoUniqueSessionException {
 		try {
 			return null == executor.submit(builder).get();
 		} catch (InterruptedException e) {
@@ -107,8 +107,8 @@ public final class SessionXMLBuilder {
 				throw (IOException)cause;
 			} else if (cause instanceof SQLException) {
 				throw (SQLException)cause;
-			} else if (cause instanceof MultipleSessionException) {
-				throw (MultipleSessionException)cause;
+			} else if (cause instanceof NoUniqueSessionException) {
+				throw (NoUniqueSessionException)cause;
 			} else {
 				LoggerFactory.getLogger(SessionXMLBuilder.class).warn("unexpected exception type", e);
 				throw new RuntimeException(cause);

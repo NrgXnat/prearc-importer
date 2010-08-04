@@ -14,6 +14,7 @@ import org.apache.tools.ant.taskdefs.Delete;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.nrg.status.LoggerStatusReporter;
 
 /**
  * @author Kevin A. Archie <karchie@wustl.edu>
@@ -57,7 +58,7 @@ public class UnzipperTest {
   @Test
   public final void testUnpackFileFile() {
     final Unzipper u = new Unzipper();
-    u.addStatusListener(new StatusLogger(Unzipper.class));
+    u.addStatusListener(new LoggerStatusReporter(Unzipper.class));
     final File zip = new File(workingDir, baseName + suffix);
     
     // Once with default destination

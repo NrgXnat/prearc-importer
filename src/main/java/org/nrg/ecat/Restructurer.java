@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2007-2009 Washington University
+ * Copyright (c) 2007-2010 Washington University
  */
 package org.nrg.ecat;
 
@@ -20,8 +20,8 @@ import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.Move;
 
 import org.nrg.AbstractRestructurer;
-import org.nrg.StatusLogger;
 import org.nrg.attr.Utils;
+import org.nrg.status.LoggerStatusReporter;
 
 /**
  * Converts an arbitrary arrangement of ECAT files into a
@@ -195,7 +195,7 @@ public final class Restructurer extends AbstractRestructurer {
 		final File dest = new File(args[0]);
 		for (int i = 1; i < args.length; i++) {
 			final Restructurer r = new Restructurer(new File(args[i]), dest, sessionVars, sessionFormat);
-			r.addStatusListener(new StatusLogger(Restructurer.class));
+			r.addStatusListener(new LoggerStatusReporter(Restructurer.class));
 			r.run();
 			System.out.println("Sessions found in " + args[i] + ": " + r.getSessions());
 		}

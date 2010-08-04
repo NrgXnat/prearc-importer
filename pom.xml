@@ -6,9 +6,10 @@
   	<url>http://nrg.wustl.edu/fogbugz</url>
   </issueManagement>
   <ciManagement>
-  	<system>Hudson</system>
-  	<url>http://nrg.wustl.edu/hudson</url>
   </ciManagement>
+  <scm>
+  	<url>http://hg.xnat.org/prearcimporter</url>
+  </scm>
   <organization>
   	<name>Neuroinformatics Research Group</name>
   	<url>http://nrg.wustl.edu</url>
@@ -54,7 +55,7 @@
   <groupId>org.nrg</groupId>
   <artifactId>PrearcImporter</artifactId>
   <packaging>jar</packaging>
-  <version>xnat-1.4</version>
+  <version>1.4.1-SNAPSHOT</version>
   <name>PrearcImporter</name>
   <description>Utilities for extracting imaging data from archives, organizing it into sessions, extracting metadata (DICOM, ECAT, or Siemens IMA), and translating to XNAT session metadata.</description>
   <url>http://maven.apache.org</url>
@@ -83,7 +84,7 @@
     <dependency>
       <groupId>org.nrg</groupId>
       <artifactId>dcm4xnat</artifactId>
-      <version>1.4</version>
+      <version>1.4.1-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>org.nrg</groupId>
@@ -100,6 +101,16 @@
     	<artifactId>slf4j-simple</artifactId>
     	<version>1.5.0</version>
     	<scope>test</scope>
+    </dependency>
+    <dependency>
+    	<groupId>org.nrg</groupId>
+    	<artifactId>DicomImageUtils</artifactId>
+    	<version>1.0.0</version>
+    </dependency>
+    <dependency>
+    	<groupId>org.nrg</groupId>
+    	<artifactId>nrg-status</artifactId>
+    	<version>1.0-SNAPSHOT</version>
     </dependency>
   </dependencies>
 </project>

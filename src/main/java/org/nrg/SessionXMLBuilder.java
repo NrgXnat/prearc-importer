@@ -47,7 +47,7 @@ public final class SessionXMLBuilder {
 			try {
 				return build(builder);
 			} finally {
-				builder.dispose();
+				builder.close();
 			}
 		} catch (Throwable e) {
 			LoggerFactory.getLogger(SessionXMLBuilder.class).trace("no valid DICOM series found in " + dir, e);

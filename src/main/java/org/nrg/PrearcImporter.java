@@ -293,7 +293,7 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
 							builder.setPrearchivePath(sessionDir);
 							SessionXMLBuilder.run(builder);
 						} finally {
-							builder.dispose();
+							builder.close();
 						}
 					} catch (IOException e) {
 						log.warn("unable to write session", e);

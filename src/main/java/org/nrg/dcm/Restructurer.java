@@ -27,6 +27,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.common.base.Predicate;
+import com.google.common.base.Predicates;
+import com.google.common.collect.Maps;
+import com.google.common.collect.SetMultimap;
 import com.google.common.collect.Sets;
 
 /**
@@ -36,18 +39,19 @@ import com.google.common.collect.Sets;
  */
 public final class Restructurer extends AbstractRestructurer {
 	private final static String MULTIPLE_FILES = "(selected files)";
-	private final static Set<Integer> patientSelectionKeys = Collections.singleton(Tag.PatientID);
+	private final static Set<DicomAttributeIndex> patientSelectionKeys = Collections.singleton(Attributes.PatientID);
 	private final static String defaultSessionName = "session";
-	private final static Set<Integer> studyLabelKeys = Collections.singleton(Tag.StudyID);
-	private final static Set<Integer> seriesSelectionKeys = Collections.singleton(Tag.SeriesInstanceUID);
-	private final static Set<Integer> allKeys;
+	private final static Set<DicomAttributeIndex> studyLabelKeys = Collections.singleton((DicomAttributeIndex)new FixedDicomAttributeIndex(Tag.StudyID));
+	private final static Set<DicomAttributeIndex> seriesSelectionKeys = Collections.singleton(Attributes.SeriesInstanceUID);
+	private final static Set<DicomAttributeIndex> allKeys;
 	static {
-		final Set<Integer> keys = new LinkedHashSet<Integer>();
-		keys.add(Tag.StudyInstanceUID);
+		final Set<DicomAttributeIndex> keys = Sets.newLinkedHashSet();
+		keys.add(Attributes.StudyInstanceUID);
 		keys.addAll(patientSelectionKeys);
 		keys.addAll(studyLabelKeys);
 		keys.addAll(seriesSelectionKeys);
-		keys.add(Tag.Modality);
+		keys.add(Attributes.Modality);
+		keys.add(Attributes.SeriesNumber);
 		allKeys = Collections.unmodifiableSet(keys);
 	}
 
@@ -99,7 +103,8 @@ public final class Restructurer extends AbstractRestructurer {
 		// (this is almost equivalent to DICOM study, but see comments for SessionDirectoryRecordFactory)
 		final DicomMetadataStore fs;
 		try {
-			fs = new EnumeratedMetadataStore(infiles, allKeys);
+			fs = EnumeratedMetadataStore.createHSQLDBBacked(allKeys);
+			fs.add(infiles);
 			publishStatus(masterObj, "found " + fs.getSize() + " DICOM files");
 		} catch (IOException e) {
 			publishFailure(masterObj, e.getMessage());
@@ -112,7 +117,7 @@ public final class Restructurer extends AbstractRestructurer {
 		try {
 			final Set<String> studyUIDs;
 			try {
-				studyUIDs = fs.getUniqueValues(Tag.StudyInstanceUID);
+				studyUIDs = fs.getUniqueValues(Attributes.StudyInstanceUID);
 			} catch (ConversionFailureException e) {
 				publishFailure(masterObj, e.getMessage());
 				return;
@@ -125,15 +130,15 @@ public final class Restructurer extends AbstractRestructurer {
 			}
 
 			STUDIES: for (final String studyUID : studyUIDs) {
-				final Map<Integer,String> studySpec = Collections.singletonMap(Tag.StudyInstanceUID, studyUID);
+				final Map<DicomAttributeIndex,String> studySpec = Collections.singletonMap(Attributes.StudyInstanceUID, studyUID);
 
-				final Set<Integer> keys = new LinkedHashSet<Integer>(patientSelectionKeys);
+				final Set<DicomAttributeIndex> keys = new LinkedHashSet<DicomAttributeIndex>(patientSelectionKeys);
 				keys.addAll(studyLabelKeys);
-				keys.add(Tag.Modality);
+				keys.add(Attributes.Modality);
 
-				final Map<Integer,Set<String>> values;
+				final SetMultimap<DicomAttributeIndex,String> values;
 				try {
-					final Map<Integer,ConversionFailureException> failures = new HashMap<Integer,ConversionFailureException>();
+					final Map<DicomAttributeIndex,ConversionFailureException> failures = new HashMap<DicomAttributeIndex,ConversionFailureException>();
 					values = fs.getUniqueValuesGiven(studySpec, keys, failures);
 					if (!failures.isEmpty()) {
 						publishFailure(masterObj, "Skipping study " + studyUID + ": " + failures.values());
@@ -163,14 +168,14 @@ public final class Restructurer extends AbstractRestructurer {
 
 				final Set<String> seriesUIDs;
 				try {
-					final Map<Integer,ConversionFailureException> failures = new HashMap<Integer,ConversionFailureException>();
-					final Map<Integer,Set<String>> seriesUIDm = fs.getUniqueValuesGiven(studySpec, seriesSelectionKeys, failures);
+					final Map<DicomAttributeIndex,ConversionFailureException> failures = Maps.newHashMap();
+					final SetMultimap<DicomAttributeIndex,String> seriesUIDm = fs.getUniqueValuesGiven(studySpec, seriesSelectionKeys, failures);
 					if (!failures.isEmpty()) {
 						publishFailure(studyDir, "unable to determine series selection keys for study " + label);
 						continue STUDIES;
 					}
 
-					seriesUIDs = seriesUIDm.get(Tag.SeriesInstanceUID);
+					seriesUIDs = seriesUIDm.get(Attributes.SeriesInstanceUID);
 					if (null == seriesUIDs) {
 						publishFailure(studyDir, "unable to determine Series Instance UIDs for study " + label);
 						continue STUDIES;
@@ -186,18 +191,18 @@ public final class Restructurer extends AbstractRestructurer {
 				}
 
 				for (final String seriesUID : seriesUIDs) {
-					final Map<Integer,String> seriesSpec = new HashMap<Integer,String>(studySpec);
-					seriesSpec.put(Tag.SeriesInstanceUID, seriesUID);
+					final Map<DicomAttributeIndex,String> seriesSpec = new HashMap<DicomAttributeIndex,String>(studySpec);
+					seriesSpec.put(Attributes.SeriesInstanceUID, seriesUID);
 
 					final Set<File> files;
 					final File scanDir;
 					try {
-						final Map<Integer,ConversionFailureException> failures = new HashMap<Integer,ConversionFailureException>();
+						final Map<DicomAttributeIndex,ConversionFailureException> failures = Maps.newHashMap();
 						files = fs.getFilesForValues(seriesSpec, failures);
 						if (failures.isEmpty()) {
-							final Map<Integer,Set<String>> m = fs.getUniqueValuesGiven(seriesSpec, Collections.singleton(Tag.SeriesNumber), failures);
-							final Set<String> seriesn = m.get(Tag.SeriesNumber);
-							if (null == seriesn || seriesn.isEmpty()) {
+							final SetMultimap<DicomAttributeIndex,String> m = fs.getUniqueValuesGiven(seriesSpec, Collections.singleton(Attributes.SeriesNumber), failures);
+							final Set<String> seriesn = Sets.filter(m.get(Attributes.SeriesNumber), Predicates.notNull());
+							if (seriesn.isEmpty()) {
 								scanDir = scansDir;
 							} else {
 								final Iterator<String> sni = seriesn.iterator();
@@ -260,15 +265,19 @@ public final class Restructurer extends AbstractRestructurer {
 
 			publishSuccess(masterObj, "done finding DICOM");
 		} finally {
-			fs.dispose();
+			try {
+				fs.close();
+			} catch (IOException e) {
+				logger.error("metadata database close failed", e);
+			}
 		}
 	}
 
 
-	private String buildLabel(final Map<Integer,? extends Collection<String>> values,
-			final Collection<Integer> keys, final String defaultLabel) {
-		for (final int key : keys) {
-			final Collection<String> v = values.get(key);
+	private String buildLabel(final SetMultimap<DicomAttributeIndex,String> values,
+			final Collection<DicomAttributeIndex> keys, final String defaultLabel) {
+		for (final DicomAttributeIndex key : keys) {
+			final Set<String> v = values.get(key);
 			if (null != v) {
 				final Iterator<String> i = v.iterator();
 				if (i.hasNext()) {

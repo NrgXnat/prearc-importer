@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2007-2010 Washington University
+ * Copyright (c) 2007-2011 Washington University
  */
 package org.nrg;
 
@@ -28,16 +28,16 @@ import org.apache.tools.ant.taskdefs.Delete;
 import org.apache.tools.ant.taskdefs.GUnzip;
 import org.apache.tools.ant.taskdefs.Move;
 
-import org.dcm4che2.data.Tag;
 import org.dom4j.Document;
 import org.dom4j.DocumentException;
 import org.dom4j.Element;
 import org.dom4j.io.SAXReader;
 
+import org.nrg.dcm.Attributes;
 import org.nrg.dcm.xnat.ConditionalAttrDef;
 import org.nrg.dcm.xnat.AbstractConditionalAttrDef.ContainsAssignmentRule;
 import org.nrg.dcm.xnat.AbstractConditionalAttrDef.EqualsRule;
-import org.nrg.dcm.xnat.SessionBuilder;
+import org.nrg.dcm.xnat.DICOMSessionBuilder;
 import org.nrg.dcm.xnat.XnatAttrDef;
 import org.nrg.ecat.Variable;
 import org.nrg.ecat.xnat.PETSessionBuilder;
@@ -94,15 +94,15 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
 	// Some fields have complicated rule sets for determining their values from DICOM data.
 	static final public XnatAttrDef sessionLabelAttrDef =
 		new ConditionalAttrDef("label",
-				new ContainsAssignmentRule(Tag.PatientComments, "Session"),
-				new ContainsAssignmentRule(Tag.StudyComments, "Session"),
-				new EqualsRule(Tag.PatientID));
+				new ContainsAssignmentRule(Attributes.PatientComments, "Session"),
+				new ContainsAssignmentRule(Attributes.StudyComments, "Session"),
+				new EqualsRule(Attributes.PatientID));
 
 	static final public XnatAttrDef subjectLabelAttrDef =
 		new ConditionalAttrDef("subject_ID", "%s",
-				new ContainsAssignmentRule(Tag.PatientComments, "Subject"),
-				new ContainsAssignmentRule(Tag.StudyComments, "Subject"),
-				new EqualsRule(Tag.PatientName));
+				new ContainsAssignmentRule(Attributes.PatientComments, "Subject"),
+				new ContainsAssignmentRule(Attributes.StudyComments, "Subject"),
+				new EqualsRule(Attributes.PatientName));
 
 
 	/**
@@ -286,7 +286,7 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
 			if (null != dicom) {
 				for (final File sessionDir : dicom) {
 					try {
-						final SessionBuilder builder = new SessionBuilder(sessionDir,
+						final DICOMSessionBuilder builder = new DICOMSessionBuilder(sessionDir,
 								new XnatAttrDef.Constant("project", project),
 								subjectLabelAttrDef, sessionLabelAttrDef);
 						try {

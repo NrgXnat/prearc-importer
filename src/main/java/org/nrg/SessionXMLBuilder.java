@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2009,2010 Washington University
+ * Copyright (c) 2009-2011 Washington University
  */
 package org.nrg;
 
@@ -16,7 +16,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import org.nrg.dcm.xnat.SessionBuilder;
+import org.nrg.dcm.xnat.DICOMSessionBuilder;
 import org.nrg.dcm.xnat.XnatAttrDef;
 import org.nrg.ecat.xnat.PETSessionBuilder;
 import org.nrg.session.SessionBuilder.NoUniqueSessionException;
@@ -30,9 +30,9 @@ import org.slf4j.LoggerFactory;
 public final class SessionXMLBuilder {
 	private final static int NUM_THREADS = 4;
 	private final static ExecutorService executor = Executors.newFixedThreadPool(NUM_THREADS);
-	
+
 	private SessionXMLBuilder() { throw new UnsupportedOperationException(); }
-	
+
 	private static final XnatAttrDef[] buildConstDefs(final Map<String,String> values) {
 		final Collection<XnatAttrDef> defs = new ArrayList<XnatAttrDef>(values.size());
 		for (final Map.Entry<String,String> me : values.entrySet()) {
@@ -40,10 +40,10 @@ public final class SessionXMLBuilder {
 		}
 		return defs.toArray(new XnatAttrDef[0]);
 	}
-	
+
 	private static final XnatImagesessiondataBean tryDicom(final File dir, final XnatAttrDef[] defs) {
 		try {
-			final SessionBuilder builder = new SessionBuilder(dir, defs);
+			final DICOMSessionBuilder builder = new DICOMSessionBuilder(dir, defs);
 			try {
 				return build(builder);
 			} finally {
@@ -54,7 +54,7 @@ public final class SessionXMLBuilder {
 			return null;
 		}
 	}
-	
+
 	private static final XnatImagesessiondataBean tryEcat(final File dir, final Map<String,String> fields) {
 		try {
 			final PETSessionBuilder builder = new PETSessionBuilder(dir, null, fields.get("project"));
@@ -68,7 +68,7 @@ public final class SessionXMLBuilder {
 			return null;
 		}
 	}
-	
+
 	public static boolean build(final File dir, final File xml, final Map<String,String> fields)
 	throws IOException {
 		final XnatAttrDef[] defs = buildConstDefs(fields);
@@ -82,19 +82,19 @@ public final class SessionXMLBuilder {
 		} else {
 			final Writer writer = new FileWriter(xml);
 			try {
-			bean.toXML(writer, true);
-			return true;
+				bean.toXML(writer, true);
+				return true;
 			} finally {
 				writer.close();
 			}
 		}
 	}
-		
+
 	static XnatImagesessiondataBean build(final Callable<XnatImagesessiondataBean> builder)
 	throws InterruptedException,ExecutionException {
 		return executor.submit(builder).get();
 	}
-	
+
 	static boolean run(final Runnable builder)
 	throws IOException,SQLException,NoUniqueSessionException {
 		try {

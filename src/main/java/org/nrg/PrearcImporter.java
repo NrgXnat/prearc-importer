@@ -15,11 +15,8 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Queue;
-import java.util.LinkedList;
 import java.util.Map;
-import java.util.LinkedHashMap;
 import java.util.Set;
-import java.util.HashSet;
 
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
@@ -50,6 +47,10 @@ import org.nrg.status.StatusPublisherI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+
 
 /**
  * Trawls through a directory tree to reorganize into a nice prearchive format
@@ -74,13 +75,13 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
         }
     };
 
-    private final Logger log = LoggerFactory.getLogger(PrearcImporter.class);
+    private final Logger logger = LoggerFactory.getLogger(PrearcImporter.class);
     private final BasicStatusPublisher publisher = new BasicStatusPublisher();
     private final StatusListenerI listener = new StatusListenerI() {
         public void notify(StatusMessage m) { publisher.publish(m); }
     };
 
-    private final Set<File> sessions = new HashSet<File>();
+    private final Set<File> sessions = Sets.newHashSet();
 
     private final String project;
     private final File root;
@@ -123,7 +124,7 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
         this.project = project;
         this.prearc = toDir;
         this.root = fromDir;
-        this.importFiles = new HashSet<File>();
+        this.importFiles = Sets.newHashSet();
         if (null == files) {
             this.importFiles.add(root);
         } else {
@@ -161,7 +162,7 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
     }
 
     static class UnpackDispatcher {
-        private final Map<String,Unpacker> unpackers = new LinkedHashMap<String,Unpacker>();
+        private final Map<String,Unpacker> unpackers = Maps.newLinkedHashMap();
 
         public void add(final String suffix, final Unpacker unpacker) {
             unpackers.put(suffix, unpacker);
@@ -217,16 +218,16 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
 
         assert root.isDirectory();	// already checked by setBaseDir() above
 
-        final Queue<File> dirs = new LinkedList<File>();
+        final Queue<File> dirs = Lists.newLinkedList();
         dirs.addAll(importFiles);
 
         // First look (recursively) for archives; unarchive all and uncompress compressed files before moving on.
-        final Collection<File> tmpDirs = new LinkedList<File>();
+        final Collection<File> tmpDirs = Lists.newLinkedList();
         File tmpDir;
         try {
             tmpDir = createTmpDir("prearc-unpack", "");
         } catch (IOException e) {
-            log.error("unable to create temporary directory for unpacking", e);
+            logger.error("unable to create temporary directory for unpacking", e);
             publishFailure(root, "unable to open temporary directory for unpacking: " + e.getMessage());
             return;
         }
@@ -239,16 +240,16 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
                 // and add it to the imports list.
                 for (final File f : dir.isDirectory()
                         ? dir.listFiles(isFileFilter) : new File[]{dir} ) {
-                    log.debug("checking inbox file " + f);
+                    logger.debug("checking inbox file " + f);
                     if (ud.unpack(f, tmpDir)) {
-                        log.debug("extracted and removed " + f);
+                        logger.debug("extracted and removed " + f);
                         f.delete();
                         dirs.add(tmpDir);
                         importFiles.add(tmpDir);
                         try {
                             tmpDir = createTmpDir("prearc-unpack", "");
                         } catch (IOException e) {
-                            log.error("unable to create temporary directory for unpacking", e);
+                            logger.error("unable to create temporary directory for unpacking", e);
                             publishFailure(root, "unable to open temporary directory for unpacking: " + e.getMessage());
                             return;
                         }
@@ -274,7 +275,7 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
                 sessions.addAll(dicom.getSessions());
             } catch (IOException e) {
                 dicom = null;
-                log.warn("unable to run DICOM restructurer", e);
+                logger.warn("unable to run DICOM restructurer", e);
             }
 
             final org.nrg.ecat.Restructurer ecat = new org.nrg.ecat.Restructurer(sources, prearc, new Variable[] { Variable.PATIENT_ID }, "%1$s");
@@ -295,15 +296,15 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
                             builder.close();
                         }
                     } catch (IOException e) {
-                        log.warn("unable to write session", e);
+                        logger.warn("unable to write session", e);
                         publishFailure(sessionDir, "Unable to write session: " + e.getMessage());
                         continue;
                     } catch (SQLException e) {
-                        log.warn("error extracting session metadata", e);
+                        logger.warn("error extracting session metadata", e);
                         publishFailure(sessionDir, "Error extracting session metadata: " + e.getMessage());
                         continue;
                     } catch (NoUniqueSessionException e) {
-                        log.warn(sessionDir + " does not contain a single session", e);
+                        logger.warn(sessionDir + " does not contain a single session", e);
                         publishFailure(sessionDir, e.getMessage());
                         continue;
                     }
@@ -319,7 +320,7 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
                     try {
                         fos.getChannel().lock();
                     } catch (IOException e) {
-                        log.error("Unable to obtain lock for session writer", e);
+                        logger.error("Unable to obtain lock for session writer", e);
                     }
                     writer = new BufferedWriter(new OutputStreamWriter(fos));
                 } catch (IOException e) {
@@ -330,7 +331,7 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
                 try {
                     SessionXMLBuilder.run(builder);
                 } catch (IOException e) {
-                    log.warn("unable to write session", e);
+                    logger.warn("unable to write session", e);
                     publishFailure(sessionDir, "Unable to write session: " + e.getMessage());
                 } catch (SQLException e) {
                     throw new RuntimeException(e);	// can't happen
@@ -348,11 +349,11 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
                     continue;
                 }
 
-                log.debug("looking for IMA files in " + dir);
+                logger.debug("looking for IMA files in " + dir);
 
                 if (dir.listFiles(isIMAFileFilter).length > 0) {
                     // This is an IMA data RAW directory; try to build a session XML.
-                    log.debug("trying to build IMA session for " + dir);
+                    logger.debug("trying to build IMA session for " + dir);
                     final File xmlFile = buildIMASessionXML(dir);
                     if (xmlFile != null) {
                         publishStatus(xmlFile, "found IMA study");
@@ -418,7 +419,7 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
                 try {
                     delete.execute();
                 } catch (BuildException e) {
-                    log.warn("Error cleaning up from import", e);
+                    logger.warn("Error cleaning up from import", e);
                 }
             }
         }
@@ -477,9 +478,7 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
     /**
      * @return Final (prearchive) location of each session directory found
      */
-    public Collection<File> getSessions() {
-        return new HashSet<File>(sessions);
-    }
+    public Collection<File> getSessions() { return sessions; }
 
 
     /* (non-Javadoc)
@@ -520,21 +519,20 @@ public final class PrearcImporter implements StatusPublisherI,Runnable {
      */
     public static void main(String[] args) {
         final String buildString = System.getProperty("ima2xml.cmd");
-        final String[] buildXMLfromIMA = null == buildString ?
-                new String[]{"echo", "No IMA build command defined for "} : buildString.split("\\s");
-                final String envString = System.getProperty("ima2xml.env");
-                final String[] buildXMLfromIMAEnv = null == envString ? null : envString.split("\\s");
+        final String[] buildXMLfromIMA = null == buildString ? new String[]{"echo", "No IMA build command defined for "} : buildString.split("\\s");
+        final String envString = System.getProperty("ima2xml.env");
+        final String[] buildXMLfromIMAEnv = null == envString ? null : envString.split("\\s");
 
-                if (args.length < 2) {
-                    System.err.println("Usage: PrearcImporter <destination-dir> <source-dir-1> <project-name-1> [<source-dir-2> ...]");
-                    System.exit(-1);
-                }
-                final File newarc = new File(args[0]);
-                for (int i = 1; i < args.length; i+=2) {
-                    final PrearcImporter pw = new PrearcImporter(args[i+1], newarc, new File(args[i]), buildXMLfromIMA, buildXMLfromIMAEnv);
-                    pw.addStatusListener(new LoggerStatusReporter(PrearcImporter.class));
-                    pw.run();
-                    System.out.println("Found sessions: " + pw.getSessions());
-                }
+        if (args.length < 2) {
+            System.err.println("Usage: PrearcImporter <destination-dir> <source-dir-1> <project-name-1> [<source-dir-2> ...]");
+            System.exit(-1);
+        }
+        final File newarc = new File(args[0]);
+        for (int i = 1; i < args.length; i+=2) {
+            final PrearcImporter pw = new PrearcImporter(args[i+1], newarc, new File(args[i]), buildXMLfromIMA, buildXMLfromIMAEnv);
+            pw.addStatusListener(new LoggerStatusReporter(PrearcImporter.class));
+            pw.run();
+            System.out.println("Found sessions: " + pw.getSessions());
+        }
     }
 }

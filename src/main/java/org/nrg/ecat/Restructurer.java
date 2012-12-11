@@ -39,6 +39,7 @@ public final class Restructurer extends AbstractRestructurer {
 	private final Variable[] sessionNameVars;
 	private final String sessionNameFormat;
 	private final Project project;
+	private int scanNumber = 1;
 
 	/**
 	 * Converts an arbitrary arrangement of ECAT files into a directory structure we like.
@@ -73,6 +74,20 @@ public final class Restructurer extends AbstractRestructurer {
 		this(new File[]{infile}, outdir, sessionNameVars, sessionNameFormat);
 	}
 
+	/**
+	 * Set the scan index of the next scan.
+	 * @param n scan index
+	 * @return this
+	 */
+	public Restructurer setScanNumber(final int n) {
+	    scanNumber = n;
+	    return this;
+	}
+	
+	/*
+	 * (non-Javadoc)
+	 * @see java.lang.Runnable#run()
+	 */
 	public void run() {
 		if (0 == infiles.length) {
 			return;
@@ -144,10 +159,9 @@ public final class Restructurer extends AbstractRestructurer {
 			assert !sessionDirs.contains(sessionDir);
 			sessionDirs.add(sessionDir);
 
-			int i = 1;
 			for (final File infile : me.getValue()) {
 				// Create a scan directory.
-				final File scanDir = new File(scansDir, Integer.toString(i++));
+				final File scanDir = new File(scansDir, Integer.toString(scanNumber++));
 				final File ecatDir = new File(scanDir, "ECAT");
 				ecatDir.mkdirs();
 				// Construct a unique name for the file in the study directory.

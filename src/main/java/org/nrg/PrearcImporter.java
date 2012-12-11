@@ -14,6 +14,7 @@ import java.io.Writer;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.Queue;
 import java.util.Map;
 import java.util.Set;
@@ -61,6 +62,7 @@ import com.google.common.collect.Sets;
 public final class PrearcImporter implements StatusProducerI,Runnable {
     private static final String IMA_FILE_REGEX = ".*\\.[iI][mM][aA]\\z";	// IMA files end in .ima
     private static final String XML_SUFFIX = ".xml";
+    private static final String PET_SCAN_INDEX_PARAM = "xnat:petSessionData/scans/scan/ID";
 
     private static final FileFilter isFileFilter = new FileFilter() {
         public boolean accept(final File f) { return f.isFile(); }
@@ -91,6 +93,7 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
     private final String[] imaBuildXMLCommand;
     private final String[] imaBuildXMLEnv;
     private final Project antProject;
+    private final Map<String,Object> additionalValues = new LinkedHashMap<String,Object>();
 
 
     // Some fields have complicated rule sets for determining their values from DICOM data.
@@ -160,6 +163,19 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
      */
     public PrearcImporter(final String project, final File toDir, final File fromDir, final String[] buildXMLfromIMA) {
         this(project, toDir, fromDir, null, buildXMLfromIMA, null);
+    }
+    
+    /**
+     * Provide additional parameters to the PrearcImporter before execution.
+     * Parameters used:
+     *   xnat:petSessionData/scans/scan/ID  (value = index of first scan, default 1)
+     * all other map entries are quietly ignored.
+     * @param values parameter map
+     * @return this
+     */
+    public PrearcImporter setAdditionalValues(final Map<String,?> values) {
+        additionalValues.putAll(values);
+        return this;
     }
 
     static class UnpackDispatcher {
@@ -281,6 +297,13 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
 
             final org.nrg.ecat.Restructurer ecat = new org.nrg.ecat.Restructurer(sources, prearc, new Variable[] { Variable.PATIENT_ID }, "%1$s");
             ecat.addStatusListener(listener);
+            if (additionalValues.containsKey(PET_SCAN_INDEX_PARAM)) {
+                try {
+                    ecat.setScanNumber(Integer.parseInt((String)additionalValues.get(PET_SCAN_INDEX_PARAM)));
+                } catch (Throwable t) {
+                    logger.error("unable to set initial scan index", t);
+                }
+            }
             ecat.run();
             sessions.addAll(ecat.getSessions());
 

@@ -59,7 +59,7 @@
   <groupId>org.nrg</groupId>
   <artifactId>PrearcImporter</artifactId>
   <packaging>jar</packaging>
-  <version>1.6.0</version>
+  <version>1.6.2-SNAPSHOT</version>
   <name>PrearcImporter</name>
   <description>Utilities for extracting imaging data from archives, organizing it into sessions, extracting metadata (DICOM, ECAT, or Siemens IMA), and translating to XNAT session metadata.</description>
   <url>http://maven.apache.org</url>
@@ -88,12 +88,12 @@
     <dependency>
       <groupId>org.nrg</groupId>
       <artifactId>dicom-xnat-mx</artifactId>
-      <version>1.6.0</version>
+      <version>1.6.2-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>org.nrg</groupId>
       <artifactId>ecat4xnat</artifactId>
-      <version>1.6.0</version>
+      <version>1.6.2-SNAPSHOT</version>
     </dependency>
     <dependency>
     	<groupId>org.slf4j</groupId>

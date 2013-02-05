@@ -14,15 +14,15 @@ import java.util.Stack;
 import org.nrg.status.BasicStatusPublisher;
 import org.nrg.status.StatusListenerI;
 import org.nrg.status.StatusMessage;
-import org.nrg.status.StatusPublisherI;
+import org.nrg.status.StatusProducerI;
 
 /**
  * @author Kevin A. Archie <karchie@wustl.edu>
  */
 public abstract class AbstractRestructurer implements Restructurer {
-    private final StatusPublisherI publisher;
+    private final BasicStatusPublisher publisher;
 
-    protected AbstractRestructurer(final StatusPublisherI publisher) {
+    protected AbstractRestructurer(final BasicStatusPublisher publisher) {
         this.publisher = publisher;
     }
 
@@ -48,7 +48,7 @@ public abstract class AbstractRestructurer implements Restructurer {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.status.StatusPublisherI#addStatusListener(org.nrg.status.StatusListenerI)
+     * @see org.nrg.status.StatusProducerI#addStatusListener(org.nrg.status.StatusListenerI)
      */
     public final void addStatusListener(final StatusListenerI l) {
         publisher.addStatusListener(l);
@@ -56,7 +56,7 @@ public abstract class AbstractRestructurer implements Restructurer {
 
     /*
      * (non-Javadoc)
-     * @see org.nrg.status.StatusPublisherI#removeStatusListener(org.nrg.status.StatusListenerI)
+     * @see org.nrg.status.StatusProducerI#removeStatusListener(org.nrg.status.StatusListenerI)
      */
     public final void removeStatusListener(final StatusListenerI l) {
         publisher.removeStatusListener(l);

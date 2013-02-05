@@ -9,7 +9,7 @@ import org.nrg.status.BasicStatusPublisher;
 import org.nrg.status.StatusListenerI;
 import org.nrg.status.StatusMessage;
 import org.nrg.status.StatusProducerI;
-import org.nrg.status.StatusPublisherI;
+
 
 /**
  * Base class for extracting compressed files and archives.
@@ -17,9 +17,9 @@ import org.nrg.status.StatusPublisherI;
  * @author Kevin A. Archie <karchie@wustl.edu>
  */
 public abstract class Unpacker implements StatusProducerI {
-    private final StatusPublisherI publisher;
+    private final BasicStatusPublisher publisher;
 
-    protected Unpacker(StatusPublisherI publisher) {
+    protected Unpacker(BasicStatusPublisher publisher) {
         this.publisher = publisher;
     }
 

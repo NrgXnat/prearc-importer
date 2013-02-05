@@ -45,7 +45,7 @@ import org.nrg.status.StatusListenerI;
 import org.nrg.status.LoggerStatusReporter;
 import org.nrg.status.StatusMessage;
 import org.nrg.status.StatusProducerI;
-import org.nrg.status.StatusPublisherI;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -79,7 +79,7 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
     };
 
     private final Logger logger = LoggerFactory.getLogger(PrearcImporter.class);
-    private final StatusPublisherI publisher = new BasicStatusPublisher();
+    private final BasicStatusPublisher publisher = new BasicStatusPublisher();
     private final StatusListenerI listener = new StatusListenerI() {
         public void notify(StatusMessage m) { publisher.publish(m); }
     };

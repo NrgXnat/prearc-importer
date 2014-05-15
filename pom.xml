@@ -2,9 +2,13 @@
     xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>org.nrg</groupId>
+    <parent>
+        <groupId>org.nrg</groupId>
+        <artifactId>nrg</artifactId>
+        <version>1.6.4-SNAPSHOT</version>
+    </parent>
+
     <artifactId>PrearcImporter</artifactId>
-    <version>1.6.3</version>
 
     <name>PrearcImporter</name>
     <description>Utilities for extracting imaging data from archives, organizing it into sessions, extracting metadata (DICOM, ECAT, or Siemens IMA), and translating to XNAT session metadata.</description>
@@ -13,6 +17,7 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <sample.data.dir.dicom>src/test/resources</sample.data.dir.dicom>
     </properties>
 
     <issueManagement>
@@ -32,13 +37,7 @@
     <build>
         <plugins>
             <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>2.3.2</version>
-                <configuration>
-                    <source>1.6</source>
-                    <target>1.6</target>
-                </configuration>
             </plugin>
             <plugin>
                 <artifactId>maven-assembly-plugin</artifactId>
@@ -54,9 +53,7 @@
                 </configuration>
             </plugin>
             <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>2.4.2</version>
                 <configuration>
                     <systemProperties>
                         <property>
@@ -71,56 +68,46 @@
 
     <dependencies>
         <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
-            <version>4.8.2</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
+            <groupId>org.nrg</groupId>
             <artifactId>DicomUtils</artifactId>
-            <version>1.2.0</version>
-            <groupId>org.nrg</groupId>
-        </dependency>
-        <dependency>
-            <groupId>ant</groupId>
-            <artifactId>ant</artifactId>
-            <version>1.7.0</version>
-        </dependency>
-        <dependency>
-            <groupId>dom4j</groupId>
-            <artifactId>dom4j</artifactId>
-            <version>1.6.1</version>
-        </dependency>
-        <dependency>
-            <groupId>org.nrg</groupId>
-            <artifactId>dicom-xnat-mx</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.nrg</groupId>
-            <artifactId>ecat4xnat</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
-            <version>[1.6.1,)</version>
-        </dependency>
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-simple</artifactId>
-            <version>[1.6.1,)</version>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.nrg</groupId>
             <artifactId>DicomImageUtils</artifactId>
-            <version>[1.0.2,)</version>
         </dependency>
         <dependency>
             <groupId>org.nrg</groupId>
-            <artifactId>nrg-status</artifactId>
-            <version>2.0.0</version>
+            <artifactId>status</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.ant</groupId>
+            <artifactId>ant</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>dom4j</groupId>
+            <artifactId>dom4j</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.nrg</groupId>
+            <artifactId>dicom-xnat-mx</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.nrg</groupId>
+            <artifactId>ecat4xnat</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
@@ -137,16 +124,4 @@
         </repository>
     </repositories>
 
-    <distributionManagement>
-        <repository>
-            <id>XNAT Server</id>
-            <name>XNAT Maven Library Release</name>
-            <url>http://maven.xnat.org/libs-release-local</url>
-        </repository>
-        <snapshotRepository>
-            <id>XNAT Server</id>
-            <name>XNAT Maven Library Snapshots</name>
-            <url>http://maven.xnat.org/libs-snapshot-local</url>
-        </snapshotRepository>
-    </distributionManagement>
 </project>

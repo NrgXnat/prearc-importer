@@ -4,7 +4,7 @@
 
     <parent>
         <groupId>org.nrg</groupId>
-        <artifactId>nrg</artifactId>
+        <artifactId>parent</artifactId>
 		<version>1.7.0-SNAPSHOT</version>
     </parent>
 
@@ -132,12 +132,12 @@
         <repository>
             <id>XNAT Library Release</id>
             <name>XNAT Maven Library Release</name>
-            <url>http://maven.xnat.org/libs-release</url>
+            <url>http://nrgxnat.artifactoryonline.com/nrgxnat/libs-release</url>
         </repository>
         <repository>
             <id>XNAT External Release</id>
             <name>XNAT Maven External Release</name>
-            <url>http://maven.xnat.org/ext-release</url>
+            <url>http://nrgxnat.artifactoryonline.com/nrgxnat/ext-release</url>
         </repository>
     </repositories>
 

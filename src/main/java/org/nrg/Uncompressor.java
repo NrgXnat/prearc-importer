@@ -1,5 +1,10 @@
-/**
- * Copyright (c) 2007,2010 Washington University
+/*
+ * PrearcImporter: org.nrg.Uncompressor
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg;
 
@@ -11,7 +16,7 @@ import org.apache.tools.ant.taskdefs.Unpack;
 
 /**
  * Uncompresses a file using a specific Ant Unpack method.
- * @author Kevin A. Archie <karchie@wustl.edu>
+ * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public class Uncompressor extends Unpacker {
 	private final Unpack unpacker;
@@ -21,12 +26,12 @@ public class Uncompressor extends Unpacker {
 		this.unpacker.setProject(project);
 	}
 
-	public void unpack(final File file, final File dest) {
+	public void unpack(final File file, final File destination) {
 		publishStatus(file, "extracting");
 		unpacker.setSrc(file);
-		if (dest != null) {
-			dest.getParentFile().mkdirs();
-			unpacker.setDest(dest);
+		if (destination != null) {
+			destination.getParentFile().mkdirs();
+			unpacker.setDest(destination);
 		}
 
 		try {

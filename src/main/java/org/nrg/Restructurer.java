@@ -1,5 +1,10 @@
-/**
- * Copyright (c) 2007-2011 Washington University
+/*
+ * PrearcImporter: org.nrg.Restructurer
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg;
 
@@ -9,10 +14,10 @@ import java.util.Collection;
 import org.nrg.status.StatusProducerI;
 
 /**
- * @author Kevin A. Archie <karchie@wustl.edu>
+ * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public interface Restructurer extends StatusProducerI,Runnable,Iterable<File> {
-    public static final String SCANS_DIR = "SCANS";
+    String SCANS_DIR = "SCANS";
 
     Collection<File> getSessions();
 }

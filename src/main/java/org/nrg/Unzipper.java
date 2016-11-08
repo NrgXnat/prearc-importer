@@ -1,5 +1,10 @@
-/**
- * Copyright (c) 2007,2011 Washington University
+/*
+ * PrearcImporter: org.nrg.Unzipper
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg;
 
@@ -19,13 +24,14 @@ import com.google.common.io.ByteStreams;
 
 /**
  * Unpacks zip files
- * @author Kevin A. Archie <karchie@wustl.edu>
+ *
+ * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public class Unzipper extends Unpacker {
     private final Logger logger = LoggerFactory.getLogger(Unzipper.class);
 
     @Override
-    public final void unpack(final File zipfile, final File dest) {
+    public final void unpack(final File zipfile, final File destination) {
         final FileInputStream fis;
         try {
             IOException ioexception = null;
@@ -37,14 +43,14 @@ public class Unzipper extends Unpacker {
                 try {
                     final ZipInputStream zis = new ZipInputStream(bis);
                     try {
-                        unpack(zipfile, zis, dest == null ? zipfile.getParentFile() : dest);
+                        unpack(zipfile, zis, destination == null ? zipfile.getParentFile() : destination);
                         publishSuccess(zipfile, "unzipped");
                     } catch (IOException e) {
                         throw ioexception = e;
                     } finally {
                         try {
                             zis.close();
-                        } catch (IOException e)  {
+                        } catch (IOException e) {
                             throw ioexception = null == ioexception ? e : ioexception;
                         }
                     }
@@ -72,19 +78,21 @@ public class Unzipper extends Unpacker {
     }
 
     private static final char notFileSeparator = '/' == File.separatorChar ? '\\' : '/';
-    
+
     /**
      * Unpacks from a stream.
-     * @param zis input stream
-     * @param dest destination directory (must be non-null)
-     * @throws IOException
+     *
+     * @param control         Control object.
+     * @param zipInputStream  Zip input stream.
+     * @param destination     Destination directory (must be non-null).
+     * @throws IOException When an error occurs reading or writing data.
      */
-    public final void unpack(final Object control, final ZipInputStream zis, final File dest) throws IOException {
-        dest.mkdirs();
+    public final void unpack(final Object control, final ZipInputStream zipInputStream, final File destination) throws IOException {
+        destination.mkdirs();
         try {
-            for (ZipEntry ze = zis.getNextEntry(); ze != null; ze = zis.getNextEntry()) {
-                final String name = ze.getName().replace(notFileSeparator, File.separatorChar);
-                final File outfile = new File(dest, name);
+            for (ZipEntry ze = zipInputStream.getNextEntry(); ze != null; ze = zipInputStream.getNextEntry()) {
+                final String name    = ze.getName().replace(notFileSeparator, File.separatorChar);
+                final File   outfile = new File(destination, name);
                 logger.trace("extracting {} to {}", ze.getName(), outfile);
                 if (ze.isDirectory()) {
                     outfile.mkdirs();
@@ -95,10 +103,10 @@ public class Unzipper extends Unpacker {
                 }
 
                 outfile.getParentFile().mkdirs();
-                IOException ioexception = null;
-                final FileOutputStream fos = new FileOutputStream(outfile);
+                IOException            ioexception = null;
+                final FileOutputStream fos         = new FileOutputStream(outfile);
                 try {
-                    ByteStreams.copy(zis, fos);
+                    ByteStreams.copy(zipInputStream, fos);
                 } catch (IOException e) {
                     throw ioexception = e;
                 } finally {

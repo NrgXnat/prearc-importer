@@ -1,5 +1,10 @@
-/**
- * Copyright (c) 2007,2010 Washington University
+/*
+ * PrearcImporter: org.nrg.UnpackerTest
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg;
 
@@ -13,7 +18,7 @@ import org.nrg.status.StatusListenerI;
 import org.nrg.status.StatusMessage;
 
 /**
- * @author Kevin A. Archie <karchie@wustl.edu>
+ * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public class UnpackerTest {
 	final static File testDataDir = new File("src/test/data");
@@ -37,9 +42,9 @@ public class UnpackerTest {
 		final Map<String,File> vals = new HashMap<String,File>();
 
 		final Unpacker up = new Unpacker() {
-			public void unpack(final File file, final File dest) {
+			public void unpack(final File file, final File destination) {
 				vals.put("file", file);
-				vals.put("dest", dest);
+				vals.put("dest", destination);
 			}
 		};
 
@@ -60,9 +65,9 @@ public class UnpackerTest {
 		final Map<Object,String> messages = new HashMap<Object,String>();
 
 		final Unpacker up = new Unpacker() {
-			public void unpack(final File file, final File dest) {
+			public void unpack(final File file, final File destination) {
 				publishStatus(file, "unpacking");
-				publishStatus(dest, "into");
+				publishStatus(destination, "into");
 			}
 		};
 
@@ -91,9 +96,9 @@ public class UnpackerTest {
 		final Map<Object,Object> messages = new HashMap<Object,Object>();
 
 		final Unpacker up = new Unpacker() {
-			public void unpack(final File file, final File dest) {
+			public void unpack(final File file, final File destination) {
 				publishStatus(file, file.getName());
-				publishStatus(dest, dest.getName());
+				publishStatus(destination, destination.getName());
 			}
 		};
 
@@ -146,9 +151,9 @@ public class UnpackerTest {
 		final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
 
 		final Unpacker up = new Unpacker() {
-			public void unpack(final File file, final File dest) {
+			public void unpack(final File file, final File destination) {
 				publishStatus(file, "unpacking");
-				publishStatus(dest, "into");
+				publishStatus(destination, "into");
 			}
 		};
 
@@ -173,9 +178,9 @@ public class UnpackerTest {
 		final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
 
 		final Unpacker up = new Unpacker() {
-			public void unpack(final File file, final File dest) {
+			public void unpack(final File file, final File destination) {
 				publishWarning(file, "unpacking");
-				publishWarning(dest, "into");
+				publishWarning(destination, "into");
 			}
 		};
 
@@ -200,9 +205,9 @@ public class UnpackerTest {
 		final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
 
 		final Unpacker up = new Unpacker() {
-			public void unpack(final File file, final File dest) {
+			public void unpack(final File file, final File destination) {
 				publishFailure(file, "unpacking");
-				publishFailure(dest, "into");
+				publishFailure(destination, "into");
 			}
 		};
 
@@ -227,9 +232,9 @@ public class UnpackerTest {
 		final Map<Object,StatusMessage> messages = new HashMap<Object,StatusMessage>();
 
 		final Unpacker up = new Unpacker() {
-			public void unpack(final File file, final File dest) {
+			public void unpack(final File file, final File destination) {
 				publishSuccess(file, "unpacking");
-				publishSuccess(dest, "into");
+				publishSuccess(destination, "into");
 			}
 		};
 

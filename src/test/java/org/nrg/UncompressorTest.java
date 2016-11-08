@@ -1,5 +1,10 @@
-/**
- * Copyright (c) 2007,2010 Washington University
+/*
+ * PrearcImporter: org.nrg.UncompressorTest
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg;
 
@@ -19,7 +24,7 @@ import org.junit.Test;
 import org.nrg.status.LoggerStatusReporter;
 
 /**
- * @author Kevin A. Archie <karchie@wustl.edu>
+ * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public class UncompressorTest {

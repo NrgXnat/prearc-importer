@@ -1,5 +1,10 @@
-/**
- * Copyright (c) 2007-2011 Washington University
+/*
+ * PrearcImporter: org.nrg.PrearcImporter
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg;
 
@@ -31,6 +36,7 @@ import org.dom4j.DocumentException;
 import org.dom4j.Element;
 import org.dom4j.io.SAXReader;
 
+import org.nrg.attr.Utils;
 import org.nrg.dcm.Attributes;
 import org.nrg.dcm.xnat.ConditionalAttrDef;
 import org.nrg.dcm.xnat.AbstractConditionalAttrDef.ContainsAssignmentRule;
@@ -53,11 +59,10 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 
-
 /**
  * Trawls through a directory tree to reorganize into a nice prearchive format
  * and build session XML for all contained data
- * @author Kevin A. Archie <karchie@wustl.edu>
+ * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public final class PrearcImporter implements StatusProducerI,Runnable {
     private static final String IMA_FILE_REGEX = ".*\\.[iI][mM][aA]\\z";	// IMA files end in .ima
@@ -92,8 +97,7 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
     private final File prearc;
     private final String[] imaBuildXMLCommand;
     private final String[] imaBuildXMLEnv;
-    private final Project antProject;
-    private final Map<String,Object> additionalValues = new LinkedHashMap<String,Object>();
+    private final Map<String,Object> additionalValues = new LinkedHashMap<>();
 
 
     // Some fields have complicated rule sets for determining their values from DICOM data.
@@ -121,7 +125,7 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
      * @param buildXMLfromIMAenv Environment variable settings (whitespace-separated) for build command
      */
     public PrearcImporter(final String project, final File toDir,
-            final File fromDir, final File[] files, 
+            final File fromDir, final File[] files,
             final String[] buildXMLfromIMA, final String[] buildXMLfromIMAenv) {
         if (!fromDir.isDirectory())
             throw new IllegalArgumentException("root (" + fromDir + ") must be a directory");
@@ -136,43 +140,44 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
         }
         this.imaBuildXMLCommand = buildXMLfromIMA;
         this.imaBuildXMLEnv = buildXMLfromIMAenv;
-        antProject = new Project();
+        final Project antProject = new Project();
         antProject.setBaseDir(fromDir);
     }
 
     /**
      * Builds an importer for all files in fromDir
-     * @param project Name of the project to which these data should be assigned
-     * @param toDir Destination directory for the reorganized data
-     * @param fromDir Directory containing the data to be reorganized
-     * @param buildXMLfromIMA 
-     * @param buildXMLfromIMAenv 
+     * @param project               Name of the project to which these data should be assigned
+     * @param toDir                 Destination directory for the reorganized data
+     * @param fromDir               Directory containing the data to be reorganized
+     * @param buildXMLfromIMA       Strings for XML building from IMA files.
+     * @param buildXMLfromIMAenv    Strings for XML building from IMA environment.
      */
-    public PrearcImporter(final String project, final File toDir, final File fromDir, 
+    public PrearcImporter(final String project, final File toDir, final File fromDir,
             final String[] buildXMLfromIMA, final String[] buildXMLfromIMAenv) {
         this(project, toDir, fromDir, null, buildXMLfromIMA, buildXMLfromIMAenv);
     }
 
     /**
-     * Builds an importer for all files in fromDir, without specifying environment
-     * variables for the external IMA XML builder.
-     * @param Name of the project to which these data should be assigned
-     * @param fromDir
-     * @param toDir
-     * @param buildXMLfromIMA
+     * Builds an importer for all files in fromDir, without specifying environment variables for the external IMA XML
+     * builder.
+     * @param project            Name of the project to which these data should be assigned
+     * @param toDir              The directory where files should be imported to.
+     * @param fromDir            The directory where files should be imported from.
+     * @param buildXMLfromIMA    Strings for the builder.
      */
     public PrearcImporter(final String project, final File toDir, final File fromDir, final String[] buildXMLfromIMA) {
         this(project, toDir, fromDir, null, buildXMLfromIMA, null);
     }
-    
+
     /**
      * Provide additional parameters to the PrearcImporter before execution.
      * Parameters used:
      *   xnat:petSessionData/scans/scan/ID  (value = index of first scan, default 1)
      * all other map entries are quietly ignored.
      * @param values parameter map
-     * @return this
+     * @return A reference to the prearchive importer.
      */
+    @SuppressWarnings("unused")
     public PrearcImporter setAdditionalValues(final Map<String,?> values) {
         additionalValues.putAll(values);
         return this;
@@ -196,20 +201,27 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
             return false;
         }
 
+        @SuppressWarnings("unused")
         public boolean unpack(final File f) {
             return unpack(f, null);
         }
     }
 
-    private File createTmpDir(final String prefix, final String suffix) throws IOException {
-        final File tmpDir = File.createTempFile("prearc-unpack", "");
-        if (!tmpDir.delete()) {
-            throw new IOException("unable to delete temp file");
+    private File createTmpDir() {
+        try {
+            final File tmpDir = File.createTempFile("prearc-unpack", "");
+            if (!tmpDir.delete()) {
+                throw new IOException("unable to delete temp file");
+            }
+            if (!tmpDir.mkdir()) {
+                throw new IOException("mkdir failed");
+            }
+            return tmpDir;
+        } catch (IOException e) {
+            logger.error("unable to create temporary directory for unpacking", e);
+            publishFailure(root, "unable to open temporary directory for unpacking: " + e.getMessage());
+            return null;
         }
-        if (!tmpDir.mkdir()) {
-            throw new IOException("mkdir failed");
-        }
-        return tmpDir;
     }
 
     /**
@@ -240,12 +252,8 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
 
         // First look (recursively) for archives; unarchive all and uncompress compressed files before moving on.
         final Collection<File> tmpDirs = Lists.newLinkedList();
-        File tmpDir;
-        try {
-            tmpDir = createTmpDir("prearc-unpack", "");
-        } catch (IOException e) {
-            logger.error("unable to create temporary directory for unpacking", e);
-            publishFailure(root, "unable to open temporary directory for unpacking: " + e.getMessage());
+        final File tmpDir = createTmpDir();
+        if (tmpDir == null) {
             return;
         }
         tmpDirs.add(tmpDir);
@@ -255,28 +263,30 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
                 // For all regular files, uncompress if compressed.
                 // If the file is archived, extract into a temporary directory
                 // and add it to the imports list.
-                for (final File f : dir.isDirectory()
-                        ? dir.listFiles(isFileFilter) : new File[]{dir} ) {
-                    logger.debug("checking inbox file " + f);
-                    if (ud.unpack(f, tmpDir)) {
-                        logger.debug("extracted and removed " + f);
-                        f.delete();
-                        dirs.add(tmpDir);
-                        importFiles.add(tmpDir);
-                        try {
-                            tmpDir = createTmpDir("prearc-unpack", "");
-                        } catch (IOException e) {
-                            logger.error("unable to create temporary directory for unpacking", e);
-                            publishFailure(root, "unable to open temporary directory for unpacking: " + e.getMessage());
-                            return;
+                final File[] files = dir.isDirectory() ? dir.listFiles(isFileFilter) : new File[]{dir};
+                if (files != null) {
+                    for (final File file : files) {
+                        logger.debug("checking inbox file " + file);
+                        if (ud.unpack(file, tmpDir)) {
+                            logger.debug("extracted and removed " + file);
+                            file.delete();
+                            dirs.add(tmpDir);
+                            importFiles.add(tmpDir);
+                            final File subTmpDir = createTmpDir();
+                            if (subTmpDir == null) {
+                                return;
+                            }
+                            tmpDirs.add(subTmpDir);
                         }
-                        tmpDirs.add(tmpDir);
                     }
                 }
 
                 // Now add all subdirectories to the list and continue.
                 if (dir.isDirectory()) {
-                    dirs.addAll(Arrays.asList(dir.listFiles(isDirectoryFilter)));
+                    final File[] contents = dir.listFiles(isDirectoryFilter);
+                    if (contents != null) {
+                        dirs.addAll(Arrays.asList(contents));
+                    }
                 }
             }
             assert dirs.isEmpty();
@@ -311,26 +321,20 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
             if (null != dicom) {
                 for (final File sessionDir : dicom) {
                     try {
-                        final DICOMSessionBuilder builder = new DICOMSessionBuilder(sessionDir,
+                        try (DICOMSessionBuilder builder = new DICOMSessionBuilder(sessionDir,
                                 new XnatAttrDef.Constant("project", project),
-                                subjectLabelAttrDef, sessionLabelAttrDef);
-                        try {
+                                subjectLabelAttrDef, sessionLabelAttrDef)) {
                             SessionXMLBuilder.run(builder);
-                        } finally {
-                            builder.close();
                         }
                     } catch (IOException e) {
                         logger.warn("unable to write session", e);
                         publishFailure(sessionDir, "Unable to write session: " + e.getMessage());
-                        continue;
                     } catch (SQLException e) {
                         logger.warn("error extracting session metadata", e);
                         publishFailure(sessionDir, "Error extracting session metadata: " + e.getMessage());
-                        continue;
                     } catch (NoUniqueSessionException e) {
                         logger.warn(sessionDir + " does not contain a single session", e);
                         publishFailure(sessionDir, e.getMessage());
-                        continue;
                     }
                 }
             }
@@ -357,10 +361,8 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
                 } catch (IOException e) {
                     logger.warn("unable to write session", e);
                     publishFailure(sessionDir, "Unable to write session: " + e.getMessage());
-                } catch (SQLException e) {
+                } catch (SQLException | NoUniqueSessionException e) {
                     throw new RuntimeException(e);	// can't happen
-                } catch (NoUniqueSessionException e) {
-                    throw new RuntimeException(e);	// also can't happen
                 }
             }
 
@@ -375,7 +377,8 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
 
                 logger.debug("looking for IMA files in " + dir);
 
-                if (dir.listFiles(isIMAFileFilter).length > 0) {
+                final File[] imaFiles = dir.listFiles(isIMAFileFilter);
+                if (imaFiles != null && imaFiles.length > 0) {
                     // This is an IMA data RAW directory; try to build a session XML.
                     logger.debug("trying to build IMA session for " + dir);
                     final File xmlFile = buildIMASessionXML(dir);
@@ -398,7 +401,7 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
 
                         final File sessionDir = dir.getParentFile();
                         final File parent = sessionDir.getParentFile();
-                        final File outdir = org.nrg.attr.Utils.getUnique(prearc, id);     
+                        final File outdir = Utils.getUnique(prearc, id);
 
                         final Move move = new Move();
                         move.setProject(antProject);
@@ -418,7 +421,8 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
 
                         // If moving this directory left parent directories empty, delete them.
                         for (File p = parent; p != null; ) {
-                            if (0 == p.list().length) {
+                            final String[] list = p.list();
+                            if (list == null || 0 == list.length) {
                                 final File empty = p;
                                 p = p.getParentFile();
                                 empty.delete();
@@ -430,7 +434,10 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
                     }
                 } else {
                     // This isn't a data directory, so descend.
-                    dirs.addAll(Arrays.asList(dir.listFiles(isDirectoryFilter)));
+                    final File[] directories = dir.listFiles(isDirectoryFilter);
+                    if (directories != null) {
+                        dirs.addAll(Arrays.asList(directories));
+                    }
                 }
             }
             publishSuccess(this.root, "done");
@@ -456,7 +463,7 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
      * @param rawdir directory containing raw IMA files
      * @return the XML session document, or null if the build failed
      */
-    private final File buildIMASessionXML(final File rawdir) {
+    private File buildIMASessionXML(final File rawdir) {
         if (null == imaBuildXMLCommand) {
             publishFailure(rawdir, "No IMA session build command defined");
             return null;
@@ -519,19 +526,19 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
         publisher.removeStatusListener(l);
     }
 
-    private final void publishStatus(final Object o, final String message) {
+    private void publishStatus(final Object o, final String message) {
         publisher.publish(new StatusMessage(o, StatusMessage.Status.PROCESSING, message));
     }
 
-    private final void publishWarning(final Object o, final String message) {
+    private void publishWarning(final Object o, final String message) {
         publisher.publish(new StatusMessage(o, StatusMessage.Status.WARNING, message));
     }
 
-    private final void publishFailure(final Object o, final String message) {
+    private void publishFailure(final Object o, final String message) {
         publisher.publish(new StatusMessage(o, StatusMessage.Status.FAILED, message));
     }
 
-    private final void publishSuccess(final Object o, final String message) {
+    private void publishSuccess(final Object o, final String message) {
         publisher.publish(new StatusMessage(o, StatusMessage.Status.COMPLETED, message));
     }
 

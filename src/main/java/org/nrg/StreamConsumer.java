@@ -1,5 +1,10 @@
-/**
- * Copyright (c) 2007,2010,2011 Washington University
+/*
+ * PrearcImporter: org.nrg.StreamConsumer
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg;
 
@@ -15,7 +20,7 @@ import org.nrg.status.StatusProducerI;
 
 /**
  * Consume a stream, writing its output to the debug log.
- * @author Kevin A. Archie <karchie@wustl.edu>
+ * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public class StreamConsumer implements Runnable,StatusProducerI {
     private final BasicStatusPublisher publisher = new BasicStatusPublisher();

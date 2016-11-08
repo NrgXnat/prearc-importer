@@ -1,6 +1,10 @@
-/**
- * $Id: AbstractRestructurerTest.java,v 1.1 2007/05/08 19:23:10 karchie Exp $
- * Copyright (c) 2007 Washington University
+/*
+ * PrearcImporter: org.nrg.AbstractRestructurerTest
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg;
 
@@ -15,7 +19,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public class AbstractRestructurerTest {

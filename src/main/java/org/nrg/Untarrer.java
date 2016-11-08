@@ -1,6 +1,10 @@
-/**
- * $Id: Untarrer.java,v 1.2 2007/04/05 15:22:29 karchie Exp $
- * Copyright (c) 2007 Washington University
+/*
+ * PrearcImporter: org.nrg.Untarrer
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg;
 
@@ -12,7 +16,7 @@ import org.apache.tools.ant.taskdefs.Untar;
 
 /**
  * Extracts contents of (optionally compressed) tar file.
- * @author Kevin A. Archie <karchie@npg.wustl.edu>
+ * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public class Untarrer extends Unpacker {
   private final Untar.UntarCompressionMethod method;
@@ -35,16 +39,16 @@ public class Untarrer extends Unpacker {
    * Unpacks the tar file.  The underlying Ant task appears to lock the
    * source file, so we don't bother.
    * @param file tar file to be unpacked
-   * @param dest destination directory
+   * @param destination destination directory
    */
-  public final void unpack(final File file, final File dest) {
+  public final void unpack(final File file, final File destination) {
     publishStatus(file, "unpacking");
 
     final Untar untar = new Untar();
     untar.setProject(project);
     untar.setCompression(method);
 
-    untar.setDest(dest == null ? file.getParentFile() : dest);
+    untar.setDest(destination == null ? file.getParentFile() : destination);
     untar.setSrc(file);
     untar.setOverwrite(false);
     try {
@@ -54,7 +58,6 @@ public class Untarrer extends Unpacker {
     } catch (BuildException e) {
       e.printStackTrace();
       publishFailure(file, e.getMessage());
-      return;
     }
   }
 }

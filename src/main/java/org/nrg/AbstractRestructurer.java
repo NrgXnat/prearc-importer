@@ -1,23 +1,22 @@
-/**
- * Copyright (c) 2007-2011 Washington University
+/*
+ * PrearcImporter: org.nrg.AbstractRestructurer
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg;
-
-import java.io.File;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.LinkedList;
-import java.util.Stack;
 
 import org.nrg.status.BasicStatusPublisher;
 import org.nrg.status.StatusListenerI;
 import org.nrg.status.StatusMessage;
-import org.nrg.status.StatusProducerI;
+
+import java.io.File;
+import java.util.*;
 
 /**
- * @author Kevin A. Archie <karchie@wustl.edu>
+ * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public abstract class AbstractRestructurer implements Restructurer {
     private final BasicStatusPublisher publisher;
@@ -66,7 +65,7 @@ public abstract class AbstractRestructurer implements Restructurer {
      * (non-Javadoc)
      * @see java.lang.Iterable#iterator()
      */
-    public final Iterator<File> iterator() { 
+    public final Iterator<File> iterator() {
         return getSessions().iterator();
     }
 
@@ -74,13 +73,15 @@ public abstract class AbstractRestructurer implements Restructurer {
      * Walk through the directory trees starting at roots.  Remove all empty
      * directories, so that if the tree contains no regular files, all the
      * directories (including root) will be removed.
+     *
      * @param roots Root directories of tree to be pruned
+     * @return The pruned directories.
      */
-    public static final Collection<File> pruneDirectoryTree(final Collection<File> roots) {
-        final Collection<File> processed = new HashSet<File>();
-        final Collection<File> remaining = new LinkedList<File>();
+    public static Collection<File> pruneDirectoryTree(final Collection<File> roots) {
+        final Collection<File> processed = new HashSet<>();
+        final Collection<File> remaining = new LinkedList<>();
 
-        final Stack<File> stack = new Stack<File>();
+        final Stack<File> stack = new Stack<>();
         for (final File root : roots) {
             stack.push(root);
         }
@@ -89,20 +90,22 @@ public abstract class AbstractRestructurer implements Restructurer {
             final File dir = stack.peek();
             if (dir.isDirectory()) {
                 final File[] files = dir.listFiles();
-                if (files.length == 0) {
+                if (files == null || files.length == 0) {
                     // Directory is empty: delete it and move on.
                     dir.delete();
-                } else for (final File f : files) {
-                    // Directory has some contents; if any of them are subdirectories,
-                    // push them onto the stack.
-                    if (f.isDirectory() && !processed.contains(dir)) {
-                        stack.push(f);
-                    } else {
-                        remaining.add(f);
+                } else {
+                    for (final File f : files) {
+                        // Directory has some contents; if any of them are subdirectories,
+                        // push them onto the stack.
+                        if (f.isDirectory() && !processed.contains(dir)) {
+                            stack.push(f);
+                        } else {
+                            remaining.add(f);
+                        }
                     }
                 }
 
-                // If no subdirs were added to the stack, we're done with this directory.
+                // If no subfolders were added to the stack, we're done with this directory.
                 if (dir.equals(stack.peek())) {
                     stack.pop();
                 }
@@ -120,9 +123,11 @@ public abstract class AbstractRestructurer implements Restructurer {
      * Walk through the directory trees starting at roots.  Remove all empty
      * directories, so that if the tree contains no regular files, all the
      * directories (including root) will be removed.
+     *
      * @param roots Root directories of tree to be pruned
+     * @return The pruned directories.
      */
-    public static final Collection<File> pruneDirectoryTree(final File...roots) {
+    public static Collection<File> pruneDirectoryTree(final File... roots) {
         return pruneDirectoryTree(Arrays.asList(roots));
     }
 }

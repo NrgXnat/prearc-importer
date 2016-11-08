@@ -1,5 +1,10 @@
-/**
- * Copyright (c) 2007,2010,2011 Washington University
+/*
+ * PrearcImporter: org.nrg.Unpacker
+ * XNAT http://www.xnat.org
+ * Copyright (c) 2016, Washington University School of Medicine
+ * All Rights Reserved
+ *
+ * Released under the Simplified BSD.
  */
 package org.nrg;
 
@@ -10,11 +15,11 @@ import org.nrg.status.StatusListenerI;
 import org.nrg.status.StatusMessage;
 import org.nrg.status.StatusProducerI;
 
-
 /**
  * Base class for extracting compressed files and archives.
  * Includes support for StatusMessage status reporting.
- * @author Kevin A. Archie <karchie@wustl.edu>
+ *
+ * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public abstract class Unpacker implements StatusProducerI {
     private final BasicStatusPublisher publisher;
@@ -28,21 +33,22 @@ public abstract class Unpacker implements StatusProducerI {
     }
 
     /**
-     * Unpacks the given file in-place
-     * @param file
+     * Unpacks the given file in-place.
+     *
+     * @param file    The file to unpack.
      */
     public void unpack(final File file) {
         unpack(file, null);
     }
 
     /**
-     * Unpacks the given file to the destination directory, creating the
-     * destination directory if necessary.  If dest==null, unpacks the file
-     * in-place.
-     * @param file
-     * @param dest
+     * Unpacks the given file to the destination directory, creating the destination directory if necessary.  If
+     * destination is null, this method unpacks the file in-place.
+     *
+     * @param file        The file to unpack.
+     * @param destination The destination for the unpacked files.
      */
-    public abstract void unpack(final File file, final File dest);
+    public abstract void unpack(final File file, final File destination);
 
     /* (non-Javadoc)
      * @see org.nrg.StatusPublisher#addStatusListener(org.nrg.StatusListener)

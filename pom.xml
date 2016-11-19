@@ -15,7 +15,7 @@
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
         <version>1.7.1-SNAPSHOT</version>
-        <relativePath></relativePath>
+        <relativePath/>
     </parent>
 
     <artifactId>PrearcImporter</artifactId>
@@ -37,7 +37,7 @@
     </issueManagement>
 
     <scm>
-        <url>http://hg.xnat.org/prearcimporter</url>
+        <url>https://bitbucket.org/xnatdev/prearc-importer</url>
     </scm>
 
     <organization>

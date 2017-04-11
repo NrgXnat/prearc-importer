@@ -13,10 +13,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 
-import org.nrg.status.BasicStatusPublisher;
-import org.nrg.status.StatusListenerI;
-import org.nrg.status.StatusMessage;
-import org.nrg.status.StatusProducerI;
+import org.nrg.framework.status.BasicStatusPublisher;
+import org.nrg.framework.status.StatusListenerI;
+import org.nrg.framework.status.StatusMessage;
+import org.nrg.framework.status.StatusProducerI;
 
 /**
  * Consume a stream, writing its output to the debug log.

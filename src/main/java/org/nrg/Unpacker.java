@@ -10,10 +10,10 @@ package org.nrg;
 
 import java.io.File;
 
-import org.nrg.status.BasicStatusPublisher;
-import org.nrg.status.StatusListenerI;
-import org.nrg.status.StatusMessage;
-import org.nrg.status.StatusProducerI;
+import org.nrg.framework.status.BasicStatusPublisher;
+import org.nrg.framework.status.StatusListenerI;
+import org.nrg.framework.status.StatusMessage;
+import org.nrg.framework.status.StatusProducerI;
 
 /**
  * Base class for extracting compressed files and archives.

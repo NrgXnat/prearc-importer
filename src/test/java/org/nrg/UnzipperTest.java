@@ -19,7 +19,7 @@ import org.apache.tools.ant.taskdefs.Delete;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-import org.nrg.status.LoggerStatusReporter;
+import org.nrg.framework.status.LoggerStatusReporter;
 
 /**
  * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;

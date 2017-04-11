@@ -11,7 +11,7 @@ package org.nrg;
 import java.io.File;
 import java.util.Collection;
 
-import org.nrg.status.StatusProducerI;
+import org.nrg.framework.status.StatusProducerI;
 
 /**
  * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;

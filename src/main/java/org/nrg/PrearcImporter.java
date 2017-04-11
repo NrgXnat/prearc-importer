@@ -46,11 +46,11 @@ import org.nrg.dcm.xnat.XnatAttrDef;
 import org.nrg.ecat.Variable;
 import org.nrg.ecat.xnat.PETSessionBuilder;
 import org.nrg.session.SessionBuilder.NoUniqueSessionException;
-import org.nrg.status.BasicStatusPublisher;
-import org.nrg.status.StatusListenerI;
-import org.nrg.status.LoggerStatusReporter;
-import org.nrg.status.StatusMessage;
-import org.nrg.status.StatusProducerI;
+import org.nrg.framework.status.BasicStatusPublisher;
+import org.nrg.framework.status.StatusListenerI;
+import org.nrg.framework.status.LoggerStatusReporter;
+import org.nrg.framework.status.StatusMessage;
+import org.nrg.framework.status.StatusProducerI;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

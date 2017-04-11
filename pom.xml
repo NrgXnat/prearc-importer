@@ -14,7 +14,7 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.2</version>
+        <version>1.7.3-SNAPSHOT</version>
         <relativePath/>
     </parent>
 
@@ -78,6 +78,16 @@
     <dependencies>
         <dependency>
             <groupId>org.nrg</groupId>
+            <artifactId>framework</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.nrg</groupId>
             <artifactId>dicom-xnat-mx</artifactId>
         </dependency>
         <dependency>
@@ -91,10 +101,6 @@
         <dependency>
             <groupId>org.nrg</groupId>
             <artifactId>DicomImageUtils</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.nrg</groupId>
-            <artifactId>status</artifactId>
         </dependency>
         <dependency>
             <groupId>com.github.jai-imageio</groupId>

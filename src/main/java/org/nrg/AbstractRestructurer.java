@@ -8,9 +8,9 @@
  */
 package org.nrg;
 
-import org.nrg.status.BasicStatusPublisher;
-import org.nrg.status.StatusListenerI;
-import org.nrg.status.StatusMessage;
+import org.nrg.framework.status.BasicStatusPublisher;
+import org.nrg.framework.status.StatusListenerI;
+import org.nrg.framework.status.StatusMessage;
 
 import java.io.File;
 import java.util.*;
@@ -45,26 +45,14 @@ public abstract class AbstractRestructurer implements Restructurer {
         publisher.publish(new StatusMessage(o, StatusMessage.Status.COMPLETED, message));
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.status.StatusProducerI#addStatusListener(org.nrg.status.StatusListenerI)
-     */
     public final void addStatusListener(final StatusListenerI l) {
         publisher.addStatusListener(l);
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.status.StatusProducerI#removeStatusListener(org.nrg.status.StatusListenerI)
-     */
     public final void removeStatusListener(final StatusListenerI l) {
         publisher.removeStatusListener(l);
     }
 
-    /*
-     * (non-Javadoc)
-     * @see java.lang.Iterable#iterator()
-     */
     public final Iterator<File> iterator() {
         return getSessions().iterator();
     }

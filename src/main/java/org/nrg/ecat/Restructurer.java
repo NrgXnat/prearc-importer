@@ -26,7 +26,7 @@ import org.apache.tools.ant.taskdefs.Move;
 
 import org.nrg.AbstractRestructurer;
 import org.nrg.attr.Utils;
-import org.nrg.status.LoggerStatusReporter;
+import org.nrg.framework.status.LoggerStatusReporter;
 
 /**
  * Converts an arbitrary arrangement of ECAT files into a

@@ -29,6 +29,7 @@ import org.dcm4che2.data.Tag;
 import org.nrg.AbstractRestructurer;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.Utils;
+import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.framework.status.LoggerStatusReporter;
 import org.nrg.util.FileURIOpener;
 import org.slf4j.Logger;

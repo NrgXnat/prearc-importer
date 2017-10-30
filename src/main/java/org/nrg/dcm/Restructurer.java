@@ -8,19 +8,9 @@
  */
 package org.nrg.dcm;
 
-import java.io.File;
-import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.sql.SQLException;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Set;
-
 import com.google.common.base.Function;
+import com.google.common.base.Predicate;
+import com.google.common.base.Predicates;
 import com.google.common.collect.*;
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
@@ -35,10 +25,13 @@ import org.nrg.util.FileURIOpener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.common.base.Predicate;
-import com.google.common.base.Predicates;
-
 import javax.annotation.Nullable;
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.sql.SQLException;
+import java.util.*;
 
 /**
  * Converts an arbitrary directory structure of DICOM files
@@ -52,22 +45,18 @@ public final class Restructurer extends AbstractRestructurer {
     private final static String                   defaultSessionName   = "session";
     private final static Set<DicomAttributeIndex> studyLabelKeys       = Collections.singleton((DicomAttributeIndex) new FixedDicomAttributeIndex(Tag.StudyID));
     private final static Set<DicomAttributeIndex> seriesSelectionKeys  = Collections.singleton(Attributes.SeriesInstanceUID);
-    private final static Set<DicomAttributeIndex> allKeys;
-
-    static {
-        final Set<DicomAttributeIndex> keys = Sets.newLinkedHashSet();
-        keys.add(Attributes.StudyInstanceUID);
-        keys.addAll(patientSelectionKeys);
-        keys.addAll(studyLabelKeys);
-        keys.addAll(seriesSelectionKeys);
-        keys.add(Attributes.Modality);
-        keys.add(Attributes.SeriesNumber);
-        allKeys = Collections.unmodifiableSet(keys);
-    }
+    private final static Set<DicomAttributeIndex> allKeys              = Collections.unmodifiableSet(new LinkedHashSet<DicomAttributeIndex>() {{
+        add(Attributes.StudyInstanceUID);
+        addAll(patientSelectionKeys);
+        addAll(studyLabelKeys);
+        addAll(seriesSelectionKeys);
+        add(Attributes.Modality);
+        add(Attributes.SeriesNumber);
+    }});
 
     private static final boolean decompressIsSupported = Decompress.isSupported();
 
-    private final Logger logger = LoggerFactory.getLogger(Restructurer.class);
+    private static final Logger logger = LoggerFactory.getLogger(Restructurer.class);
 
     private final Collection<File> infiles;
     private final File             outdir;
@@ -75,6 +64,9 @@ public final class Restructurer extends AbstractRestructurer {
     private final Set<File> studies = Sets.newLinkedHashSet();
 
     public Restructurer(final Collection<File> infiles, final File outdir) throws IOException {
+        super(logger);
+
+        //noinspection ResultOfMethodCallIgnored
         outdir.mkdirs();
         if (!outdir.isDirectory()) {
             throw new IOException(outdir + " is not a directory");
@@ -94,6 +86,7 @@ public final class Restructurer extends AbstractRestructurer {
         this(Collections.singleton(infile), outdir);
     }
 
+    @SuppressWarnings({"ResultOfMethodCallIgnored", "ConstantConditions"})
     public void run() {
         if (infiles.isEmpty()) {
             return;
@@ -111,10 +104,10 @@ public final class Restructurer extends AbstractRestructurer {
 
         // Find all DICOM files in the indir and sort them by session
         // (this is almost equivalent to DICOM study, but see comments for SessionDirectoryRecordFactory)
-        final DicomMetadataStore fs;
+        final DicomMetadataStore dicomMetadataStore;
         try {
-            fs = EnumeratedMetadataStore.createHSQLDBBacked(allKeys, FileURIOpener.getInstance());
-            fs.add(Lists.transform(Lists.newArrayList(infiles), new Function<File, URI>() {
+            dicomMetadataStore = EnumeratedMetadataStore.createHSQLDBBacked(allKeys, FileURIOpener.getInstance());
+            dicomMetadataStore.add(Lists.transform(Lists.newArrayList(infiles), new Function<File, URI>() {
                 @Nullable
                 @Override
                 public URI apply(@Nullable final File input) {
@@ -131,7 +124,7 @@ public final class Restructurer extends AbstractRestructurer {
                     }
                 }
             }));
-            publishStatus(masterObj, "found " + fs.getSize() + " DICOM files");
+            publishStatus(masterObj, "found " + dicomMetadataStore.getSize() + " DICOM files");
         } catch (IOException | SQLException e) {
             publishFailure(masterObj, e.getMessage());
             return;
@@ -140,7 +133,7 @@ public final class Restructurer extends AbstractRestructurer {
         try {
             final Set<String> studyUIDs;
             try {
-                studyUIDs = fs.getUniqueValues(Attributes.StudyInstanceUID);
+                studyUIDs = dicomMetadataStore.getUniqueValues(Attributes.StudyInstanceUID);
             } catch (ConversionFailureException | IOException | SQLException e) {
                 publishFailure(masterObj, e.getMessage());
                 return;
@@ -158,18 +151,16 @@ public final class Restructurer extends AbstractRestructurer {
                 final SetMultimap<DicomAttributeIndex, String> values;
                 try {
                     final Map<DicomAttributeIndex, ConversionFailureException> failures = Maps.newHashMap();
-                    values = fs.getUniqueValuesGiven(studySpec, keys, failures);
+                    values = dicomMetadataStore.getUniqueValuesGiven(studySpec, keys, failures);
                     if (!failures.isEmpty()) {
                         publishFailure(masterObj, "Skipping study " + studyUID + ": " + failures.values());
                         continue;
                     }
                 } catch (IOException e) {
-                    logger.error("skipping study " + studyUID, e);
-                    publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
+                    publishFailure(masterObj, "An error occurred reading a file or data stream. Skipping study " + studyUID + ": " + e.getMessage());
                     continue;
                 } catch (SQLException e) {
-                    logger.error("skipping study " + studyUID, e);
-                    publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
+                    publishFailure(masterObj, "An error occurred interacting with the metadata store. Skipping study " + studyUID + ": " + e.getMessage());
                     continue;
                 }
 
@@ -187,8 +178,8 @@ public final class Restructurer extends AbstractRestructurer {
 
                 final Set<String> seriesUIDs;
                 try {
-                    final Map<DicomAttributeIndex, ConversionFailureException> failures   = Maps.newHashMap();
-                    final SetMultimap<DicomAttributeIndex, String>             seriesUIDm = fs.getUniqueValuesGiven(studySpec, seriesSelectionKeys, failures);
+                    final Map<DicomAttributeIndex, ConversionFailureException> failures   = new HashMap<>();
+                    final SetMultimap<DicomAttributeIndex, String>             seriesUIDm = dicomMetadataStore.getUniqueValuesGiven(studySpec, seriesSelectionKeys, failures);
                     if (!failures.isEmpty()) {
                         publishFailure(studyDir, "unable to determine series selection keys for study " + label);
                         continue;
@@ -200,12 +191,10 @@ public final class Restructurer extends AbstractRestructurer {
                         continue;
                     }
                 } catch (IOException e) {
-                    logger.error("Skipping study " + studyUID, e);
-                    publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
+                    publishFailure(masterObj, "An error occurred reading a file or data stream. Skipping study " + studyUID + ": " + e.getMessage());
                     continue;
                 } catch (SQLException e) {
-                    logger.error("Skipping study " + studyUID, e);
-                    publishFailure(masterObj, "Skipping study " + studyUID + ": " + e.getMessage());
+                    publishFailure(masterObj, "An error occurred interacting with the metadata store. Skipping study " + studyUID + ": " + e.getMessage());
                     continue;
                 }
 
@@ -219,10 +208,10 @@ public final class Restructurer extends AbstractRestructurer {
                     final File     scanDir;
                     try {
                         final Map<DicomAttributeIndex, ConversionFailureException> failures = Maps.newHashMap();
-                        files = fs.getResourcesForValues(seriesSpec, failures);
+                        files = dicomMetadataStore.getResourcesForValues(seriesSpec, failures);
                         if (failures.isEmpty()) {
-                            final SetMultimap<DicomAttributeIndex, String> m       = fs.getUniqueValuesGiven(seriesSpec, seriesAttrs, failures);
-                            final Set<String>                              seriesn = Sets.filter(m.get(Attributes.SeriesNumber), Predicates.notNull());
+                            final SetMultimap<DicomAttributeIndex, String> metadata = dicomMetadataStore.getUniqueValuesGiven(seriesSpec, seriesAttrs, failures);
+                            final Set<String>                              seriesn  = Sets.filter(metadata.get(Attributes.SeriesNumber), Predicates.notNull());
                             if (seriesn.isEmpty()) {
                                 scanDir = scansDir;
                             } else {
@@ -233,7 +222,7 @@ public final class Restructurer extends AbstractRestructurer {
                                     scanDir = scansDir;
                                 }
                             }
-                            for (final String tsuid : m.get(Attributes.TransferSyntaxUID)) {
+                            for (final String tsuid : metadata.get(Attributes.TransferSyntaxUID)) {
                                 if (Decompress.needsDecompress(tsuid)) {
                                     needsDecompression = true;
                                     break;
@@ -244,10 +233,10 @@ public final class Restructurer extends AbstractRestructurer {
                             continue STUDIES;
                         }
                     } catch (IOException e) {
-                        publishFailure(masterObj, "Skipping series " + seriesUID + " of session " + label + ": " + e.getMessage());
+                        publishFailure(masterObj, "An error occurred reading a file or data stream. Skipping series " + seriesUID + " of session " + label + ": " + e.getMessage());
                         continue STUDIES;
                     } catch (SQLException e) {
-                        publishFailure(masterObj, "Skipping series " + seriesUID + " of session " + label + ": " + e.getMessage());
+                        publishFailure(masterObj, "An error occurred interacting with the metadata store. Skipping series " + seriesUID + " of session " + label + ": " + e.getMessage());
                         continue STUDIES;
                     }
 
@@ -285,7 +274,7 @@ public final class Restructurer extends AbstractRestructurer {
                         }
                     }
                     try {
-                        fs.remove(Sets.filter(files, new Predicate<URI>() {
+                        dicomMetadataStore.remove(Sets.filter(files, new Predicate<URI>() {
                             public boolean apply(final URI uri) {
                                 return !new File(uri).exists();
                             }
@@ -302,7 +291,7 @@ public final class Restructurer extends AbstractRestructurer {
             publishSuccess(masterObj, "done finding DICOM");
         } finally {
             try {
-                fs.close();
+                dicomMetadataStore.close();
             } catch (IOException e) {
                 logger.error("metadata database close failed", e);
             }
@@ -342,6 +331,7 @@ public final class Restructurer extends AbstractRestructurer {
      *
      * @param args First argument is the pathname of the destination directory. Successive arguments are pathnames to
      *             be restructured.
+     *
      * @throws IOException When an error occurs reading or writing data.
      */
     public static void main(final String[] args) throws IOException {

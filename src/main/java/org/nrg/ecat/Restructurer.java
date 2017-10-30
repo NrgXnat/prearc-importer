@@ -8,25 +8,16 @@
  */
 package org.nrg.ecat;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.SortedMap;
-
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.Move;
-
 import org.nrg.AbstractRestructurer;
 import org.nrg.attr.Utils;
 import org.nrg.framework.status.LoggerStatusReporter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.File;
+import java.util.*;
 
 /**
  * Converts an arbitrary arrangement of ECAT files into a
@@ -36,6 +27,8 @@ import org.nrg.framework.status.LoggerStatusReporter;
  */
 public final class Restructurer extends AbstractRestructurer {
     private final static String MULTIPLE_FILES = "(selected files)";
+
+    private static final Logger log = LoggerFactory.getLogger(Restructurer.class);
 
     private final Collection<File> sessionDirs = new LinkedHashSet<>();
 
@@ -58,8 +51,9 @@ public final class Restructurer extends AbstractRestructurer {
      * @param sessionNameVars   ECAT variables used to identify session
      * @param sessionNameFormat Format string for making session IDs from ECAT variables
      */
-    public Restructurer(final File[] infiles, final File outdir,
-                        final Variable[] sessionNameVars, final String sessionNameFormat) {
+    public Restructurer(final File[] infiles, final File outdir, final Variable[] sessionNameVars, final String sessionNameFormat) {
+        super(log);
+
         if (sessionNameVars == null || sessionNameVars.length < 1) {
             throw new IllegalArgumentException("must specify at least one session-defining ECAT variable");
         }
@@ -86,6 +80,7 @@ public final class Restructurer extends AbstractRestructurer {
      * @param n scan index
      * @return this
      */
+    @SuppressWarnings("UnusedReturnValue")
     public Restructurer setScanNumber(final int n) {
         scanNumber = n;
         return this;
@@ -95,6 +90,7 @@ public final class Restructurer extends AbstractRestructurer {
      * (non-Javadoc)
      * @see java.lang.Runnable#run()
      */
+    @SuppressWarnings("ResultOfMethodCallIgnored")
     public void run() {
         if (0 == infiles.length) {
             return;
@@ -213,11 +209,10 @@ public final class Restructurer extends AbstractRestructurer {
     /**
      * Restructure using PATIENT_ID as the session identifier.
      *
-     * @param args First argument is the pathname of the destination directory. Successive arguments are pathnames to
+     * @param args First argument is the pathname of the destination directory. Successive arguments are path names to
      *             be restructured.
-     * @throws IOException When an error occurs reading or writing data.
      */
-    public static void main(final String[] args) throws IOException {
+    public static void main(final String[] args) {
         final Variable[] sessionVars   = {Variable.PATIENT_ID};
         final String     sessionFormat = "%1$s";
 

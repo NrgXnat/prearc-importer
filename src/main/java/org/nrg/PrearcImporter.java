@@ -17,12 +17,7 @@ import java.io.OutputStreamWriter;
 import java.io.Writer;
 
 import java.sql.SQLException;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.Queue;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
@@ -45,6 +40,7 @@ import org.nrg.dcm.xnat.DICOMSessionBuilder;
 import org.nrg.dcm.xnat.XnatAttrDef;
 import org.nrg.ecat.Variable;
 import org.nrg.ecat.xnat.PETSessionBuilder;
+import org.nrg.resources.SupplementalResourceBuilderUtils;
 import org.nrg.session.SessionBuilder.NoUniqueSessionException;
 import org.nrg.framework.status.BasicStatusPublisher;
 import org.nrg.framework.status.StatusListenerI;
@@ -320,12 +316,14 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
             // Generate session XML for all DICOM/ECAT sessions we just moved to the prearchive.
             if (null != dicom) {
                 for (final File sessionDir : dicom) {
+                    publishStatus(sessionDir, "creating XML for DICOM session " + sessionDir.getName());
                     try {
                         try (DICOMSessionBuilder builder = new DICOMSessionBuilder(sessionDir,
                                 new XnatAttrDef.Constant("project", project),
                                 subjectLabelAttrDef, sessionLabelAttrDef)) {
                             SessionXMLBuilder.run(builder);
                         }
+                        publishSuccess(sessionDir, "Done creating XML for DICOM session " + sessionDir.getName());
                     } catch (IOException e) {
                         logger.warn("unable to write session", e);
                         publishFailure(sessionDir, "Unable to write session: " + e.getMessage());
@@ -440,6 +438,19 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
                     }
                 }
             }
+
+            // look for plugin builders and pass them session xml and remaining temp dirs
+            List<File> sessionXmls = new ArrayList<>();
+            for (final File f : sessions) {
+                final File xml = new File(f.getAbsolutePath() + ".xml");
+                if (xml.exists()) {
+                    sessionXmls.add(xml);
+                }
+            }
+
+            publishStatus(root, "Adding supplemental resources");
+            SupplementalResourceBuilderUtils.addSupplementalResourcesToXml(sessionXmls, importFiles);
+
             publishSuccess(this.root, "done");
         } finally {
             // Get rid of anything left in the temp directories.

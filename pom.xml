@@ -14,10 +14,11 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.5</version>
+        <version>1.7.6.RAD-SNAPSHOT</version>
     </parent>
 
     <artifactId>PrearcImporter</artifactId>
+    <version>1.7.6.RAD-SNAPSHOT</version>
 
     <name>PrearcImporter</name>
     <description>Utilities for extracting imaging data from archives, organizing it into sessions, extracting metadata
@@ -152,6 +153,32 @@
             <id>org.nrg.maven.artifacts.snapshot</id>
             <name>xnat snapshot maven repo</name>
             <url>https://nrgxnat.jfrog.io/nrgxnat/libs-snapshot</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+                <updatePolicy>always</updatePolicy>
+                <checksumPolicy>fail</checksumPolicy>
+            </snapshots>
+        </repository>
+        <repository>
+            <id>archiva.internal</id>
+            <name>Radiologics Release Maven Repo</name>
+            <url>https://maven.radiologics.com/repository/internal</url>
+            <releases>
+                <enabled>true</enabled>
+                <updatePolicy>daily</updatePolicy>
+                <checksumPolicy>fail</checksumPolicy>
+            </releases>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
+        <repository>
+            <id>archiva.snapshots</id>
+            <name>Radiologics snapshot maven repo</name>
+            <url>https://maven.radiologics.com/repository/snapshots</url>
             <releases>
                 <enabled>false</enabled>
             </releases>

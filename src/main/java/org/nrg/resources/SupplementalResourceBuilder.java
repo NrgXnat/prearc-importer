@@ -58,6 +58,10 @@ public abstract class SupplementalResourceBuilder {
                 Path relPath = dir.toPath().relativize(file.toPath());
                 int index = alreadyInPrearchive ? 1 : 0; // set to 1 to skip "RESOURCES"
                 String label = relPath.subpath(index, ++index).toString();
+                if (label.equals(relPath.toString())) {
+                    label = "supplemental";
+                    relPath = Paths.get(label).resolve(relPath);
+                }
 
                 Path catalogUriRelative = getCatalogUri(label);
                 Path catalogUri = prearchivePath.toPath().resolve(catalogUriRelative);

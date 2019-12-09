@@ -30,7 +30,7 @@ public abstract class SupplementalResourceBuilder {
                                                                           List<String> excluded)
             throws SupplementalResourceBuilderException {
         if (!imageSessionDataBeanClass.isInstance(sessionBean)) {
-            throw new SupplementalResourceBuilderException(this.getClass().getName() + " does not supported beans of type " +
+            throw new SupplementalResourceBuilderException(this.getClass().getName() + " does not support beans of type " +
                     sessionBean.getClass().getName());
         }
 

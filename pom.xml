@@ -1,7 +1,7 @@
 <!--
   ~ PrearcImporter: pom.xml
   ~ XNAT http://www.xnat.org
-  ~ Copyright (c) 2017, Washington University School of Medicine
+  ~ Copyright (c) 2019, Washington University School of Medicine
   ~ All Rights Reserved
   ~
   ~ Released under the Simplified BSD.
@@ -14,11 +14,11 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.6.RAD-SNAPSHOT</version>
+        <version>1.7.6.RAD</version>
     </parent>
 
     <artifactId>PrearcImporter</artifactId>
-    <version>1.7.6.RAD-SNAPSHOT</version>
+    <version>1.7.6.RAD</version>
 
     <name>PrearcImporter</name>
     <description>Utilities for extracting imaging data from archives, organizing it into sessions, extracting metadata

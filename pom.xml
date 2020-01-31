@@ -1,20 +1,19 @@
 <!--
   ~ PrearcImporter: pom.xml
-  ~ XNAT http://www.xnat.org
-  ~ Copyright (c) 2019, Washington University School of Medicine
+  ~ XNAT https://www.xnat.org
+  ~ Copyright (c) 2020, Washington University School of Medicine
   ~ All Rights Reserved
   ~
   ~ Released under the Simplified BSD.
   -->
 
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/maven-v4_0_0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.7.6</version>
+        <version>1.7.7-SNAPSHOT</version>
     </parent>
 
     <artifactId>PrearcImporter</artifactId>
@@ -24,7 +23,7 @@
         (DICOM, ECAT, or Siemens IMA), and translating to XNAT session metadata.
     </description>
 
-    <url>http://www.xnat.org</url>
+    <url>https://www.xnat.org</url>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -32,7 +31,7 @@
 
     <issueManagement>
         <system>XNAT Issue Tracker</system>
-        <url>http://issues.xnat.org</url>
+        <url>https://issues.xnat.org</url>
     </issueManagement>
 
     <scm>
@@ -41,7 +40,7 @@
 
     <organization>
         <name>Neuroinformatics Research Group</name>
-        <url>http://nrg.wustl.edu</url>
+        <url>https://nrg.wustl.edu</url>
     </organization>
 
     <build>

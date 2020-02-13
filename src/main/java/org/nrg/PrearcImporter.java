@@ -17,13 +17,9 @@ import java.io.OutputStreamWriter;
 import java.io.Writer;
 
 import java.sql.SQLException;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.Queue;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.BUnzip2;
@@ -37,14 +33,14 @@ import org.dom4j.Element;
 import org.dom4j.io.SAXReader;
 
 import org.nrg.attr.Utils;
-import org.nrg.dcm.Attributes;
+import org.nrg.dcm.xnat.AbstractConditionalAttrDef;
 import org.nrg.dcm.xnat.ConditionalAttrDef;
-import org.nrg.dcm.xnat.AbstractConditionalAttrDef.ContainsAssignmentRule;
-import org.nrg.dcm.xnat.AbstractConditionalAttrDef.EqualsRule;
 import org.nrg.dcm.xnat.DICOMSessionBuilder;
 import org.nrg.dcm.xnat.XnatAttrDef;
 import org.nrg.ecat.Variable;
 import org.nrg.ecat.xnat.PETSessionBuilder;
+import org.nrg.framework.services.ContextService;
+import org.nrg.resources.SupplementalResourceBuilderUtils;
 import org.nrg.session.SessionBuilder.NoUniqueSessionException;
 import org.nrg.framework.status.BasicStatusPublisher;
 import org.nrg.framework.status.StatusListenerI;
@@ -52,6 +48,8 @@ import org.nrg.framework.status.LoggerStatusReporter;
 import org.nrg.framework.status.StatusMessage;
 import org.nrg.framework.status.StatusProducerI;
 
+import org.nrg.xdat.XDAT;
+import org.nrg.xnat.LabelAttrRuleBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -101,18 +99,8 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
 
 
     // Some fields have complicated rule sets for determining their values from DICOM data.
-    static final public XnatAttrDef sessionLabelAttrDef =
-        new ConditionalAttrDef("label",
-                new ContainsAssignmentRule(Attributes.PatientComments, "Session"),
-                new ContainsAssignmentRule(Attributes.StudyComments, "Session"),
-                new EqualsRule(Attributes.PatientID));
-
-    static final public XnatAttrDef subjectLabelAttrDef =
-        new ConditionalAttrDef("subject_ID", "%s",
-                new ContainsAssignmentRule(Attributes.PatientComments, "Subject"),
-                new ContainsAssignmentRule(Attributes.StudyComments, "Subject"),
-                new EqualsRule(Attributes.PatientName));
-
+    public final XnatAttrDef subjectLabelAttrDef;
+    public final XnatAttrDef sessionLabelAttrDef;
 
     /**
      * Builds an importer
@@ -142,6 +130,43 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
         this.imaBuildXMLEnv = buildXMLfromIMAenv;
         final Project antProject = new Project();
         antProject.setBaseDir(fromDir);
+
+        this.subjectLabelAttrDef  = setLabelAttrDef(LabelAttrRuleBuilder.LabelType.SUBJECT);
+        this.sessionLabelAttrDef  = setLabelAttrDef(LabelAttrRuleBuilder.LabelType.SESSION);
+    }
+
+    private ConditionalAttrDef setLabelAttrDef(LabelAttrRuleBuilder.LabelType type) {
+        // NOTE: no ordering ensured for injected rules
+        ContextService cs;
+        try {
+            cs = XDAT.getContextService();
+        } catch (Exception e) {
+            logger.error("Unable get context service, spring injection will be skipped", e);
+            return new ConditionalAttrDef(type.getLabel(), type.getDefaultRules());
+        }
+
+        List<LabelAttrRuleBuilder> builders = null;
+        try {
+            Map<String, ? extends LabelAttrRuleBuilder> factoryMap = cs.getBeansOfType(type.getClazz());
+            if (factoryMap != null) {
+                builders = new ArrayList<>(factoryMap.values());
+            }
+        } catch (Exception e) {
+            logger.error("Unable to retrieve injected LabelAttrRuleBuilder beans", e);
+        }
+
+        if (builders == null || builders.isEmpty()) {
+            logger.trace("No LabelAttrRuleBuilder beans");
+            return new ConditionalAttrDef(type.getLabel(), type.getDefaultRules());
+        }
+
+        List<AbstractConditionalAttrDef.Rule> injectedRules = new ArrayList<>();
+        for (LabelAttrRuleBuilder ruleBuilder : builders) {
+            injectedRules.addAll(ruleBuilder.getInjectedRules());
+        }
+        AbstractConditionalAttrDef.Rule[] allRules = ArrayUtils.addAll(injectedRules.toArray(new AbstractConditionalAttrDef.Rule[0]),
+                type.getDefaultRules());
+        return new ConditionalAttrDef(type.getLabel(), allRules);
     }
 
     /**
@@ -320,12 +345,14 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
             // Generate session XML for all DICOM/ECAT sessions we just moved to the prearchive.
             if (null != dicom) {
                 for (final File sessionDir : dicom) {
+                    publishStatus(sessionDir, "creating XML for DICOM session " + sessionDir.getName());
                     try {
                         try (DICOMSessionBuilder builder = new DICOMSessionBuilder(sessionDir,
                                 new XnatAttrDef.Constant("project", project),
                                 subjectLabelAttrDef, sessionLabelAttrDef)) {
                             SessionXMLBuilder.run(builder);
                         }
+                        publishSuccess(sessionDir, "Done creating XML for DICOM session " + sessionDir.getName());
                     } catch (IOException e) {
                         logger.warn("unable to write session", e);
                         publishFailure(sessionDir, "Unable to write session: " + e.getMessage());
@@ -440,6 +467,19 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
                     }
                 }
             }
+
+            // look for plugin builders and pass them session xml and remaining temp dirs
+            List<File> sessionXmls = new ArrayList<>();
+            for (final File f : sessions) {
+                final File xml = new File(f.getAbsolutePath() + ".xml");
+                if (xml.exists()) {
+                    sessionXmls.add(xml);
+                }
+            }
+
+            publishStatus(root, "Adding supplemental resources");
+            SupplementalResourceBuilderUtils.addSupplementalResourcesToXml(sessionXmls, importFiles);
+
             publishSuccess(this.root, "done");
         } finally {
             // Get rid of anything left in the temp directories.

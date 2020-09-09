@@ -19,7 +19,6 @@ import java.io.Writer;
 import java.sql.SQLException;
 import java.util.*;
 
-import org.apache.commons.lang3.ArrayUtils;
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.BUnzip2;
@@ -33,13 +32,11 @@ import org.dom4j.Element;
 import org.dom4j.io.SAXReader;
 
 import org.nrg.attr.Utils;
-import org.nrg.dcm.xnat.AbstractConditionalAttrDef;
 import org.nrg.dcm.xnat.ConditionalAttrDef;
 import org.nrg.dcm.xnat.DICOMSessionBuilder;
 import org.nrg.dcm.xnat.XnatAttrDef;
 import org.nrg.ecat.Variable;
 import org.nrg.ecat.xnat.PETSessionBuilder;
-import org.nrg.framework.services.ContextService;
 import org.nrg.resources.SupplementalResourceBuilderUtils;
 import org.nrg.session.SessionBuilder.NoUniqueSessionException;
 import org.nrg.framework.status.BasicStatusPublisher;
@@ -48,8 +45,7 @@ import org.nrg.framework.status.LoggerStatusReporter;
 import org.nrg.framework.status.StatusMessage;
 import org.nrg.framework.status.StatusProducerI;
 
-import org.nrg.xdat.XDAT;
-import org.nrg.xnat.LabelAttrRuleBuilder;
+import org.nrg.xnat.LabelType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -99,6 +95,7 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
 
 
     // Some fields have complicated rule sets for determining their values from DICOM data.
+    public final XnatAttrDef projectAttrDef;
     public final XnatAttrDef subjectLabelAttrDef;
     public final XnatAttrDef sessionLabelAttrDef;
 
@@ -131,42 +128,11 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
         final Project antProject = new Project();
         antProject.setBaseDir(fromDir);
 
-        this.subjectLabelAttrDef  = setLabelAttrDef(LabelAttrRuleBuilder.LabelType.SUBJECT);
-        this.sessionLabelAttrDef  = setLabelAttrDef(LabelAttrRuleBuilder.LabelType.SESSION);
-    }
-
-    private ConditionalAttrDef setLabelAttrDef(LabelAttrRuleBuilder.LabelType type) {
-        // NOTE: no ordering ensured for injected rules
-        ContextService cs;
-        try {
-            cs = XDAT.getContextService();
-        } catch (Exception e) {
-            logger.error("Unable get context service, spring injection will be skipped", e);
-            return new ConditionalAttrDef(type.getLabel(), type.getDefaultRules());
-        }
-
-        List<LabelAttrRuleBuilder> builders = null;
-        try {
-            Map<String, ? extends LabelAttrRuleBuilder> factoryMap = cs.getBeansOfType(type.getClazz());
-            if (factoryMap != null) {
-                builders = new ArrayList<>(factoryMap.values());
-            }
-        } catch (Exception e) {
-            logger.error("Unable to retrieve injected LabelAttrRuleBuilder beans", e);
-        }
-
-        if (builders == null || builders.isEmpty()) {
-            logger.trace("No LabelAttrRuleBuilder beans");
-            return new ConditionalAttrDef(type.getLabel(), type.getDefaultRules());
-        }
-
-        List<AbstractConditionalAttrDef.Rule> injectedRules = new ArrayList<>();
-        for (LabelAttrRuleBuilder ruleBuilder : builders) {
-            injectedRules.addAll(ruleBuilder.getInjectedRules());
-        }
-        AbstractConditionalAttrDef.Rule[] allRules = ArrayUtils.addAll(injectedRules.toArray(new AbstractConditionalAttrDef.Rule[0]),
-                type.getDefaultRules());
-        return new ConditionalAttrDef(type.getLabel(), allRules);
+        this.projectAttrDef = this.project != null ?
+                new XnatAttrDef.Constant("project", this.project) :
+                LabelType.PROJECT.getAttrDef();
+        this.subjectLabelAttrDef = LabelType.SUBJECT.getAttrDef();
+        this.sessionLabelAttrDef = LabelType.SESSION.getAttrDef();
     }
 
     /**
@@ -348,8 +314,7 @@ public final class PrearcImporter implements StatusProducerI,Runnable {
                     publishStatus(sessionDir, "creating XML for DICOM session " + sessionDir.getName());
                     try {
                         try (DICOMSessionBuilder builder = new DICOMSessionBuilder(sessionDir,
-                                new XnatAttrDef.Constant("project", project),
-                                subjectLabelAttrDef, sessionLabelAttrDef)) {
+                                projectAttrDef, subjectLabelAttrDef, sessionLabelAttrDef)) {
                             SessionXMLBuilder.run(builder);
                         }
                         publishSuccess(sessionDir, "Done creating XML for DICOM session " + sessionDir.getName());

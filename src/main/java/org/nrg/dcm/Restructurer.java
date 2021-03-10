@@ -10,7 +10,6 @@ package org.nrg.dcm;
 
 import com.google.common.base.Function;
 import com.google.common.base.Predicate;
-import com.google.common.base.Predicates;
 import com.google.common.collect.*;
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
@@ -22,9 +21,12 @@ import org.nrg.attr.Utils;
 import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.framework.status.LoggerStatusReporter;
 import org.nrg.util.FileURIOpener;
+import org.nrg.xnat.Files;
+import org.nrg.xnat.Labels;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
@@ -211,17 +213,17 @@ public final class Restructurer extends AbstractRestructurer {
                         files = dicomMetadataStore.getResourcesForValues(seriesSpec, failures);
                         if (failures.isEmpty()) {
                             final SetMultimap<DicomAttributeIndex, String> metadata = dicomMetadataStore.getUniqueValuesGiven(seriesSpec, seriesAttrs, failures);
-                            final Set<String>                              seriesn  = Sets.filter(metadata.get(Attributes.SeriesNumber), Predicates.notNull());
-                            if (seriesn.isEmpty()) {
-                                scanDir = scansDir;
-                            } else {
-                                final Iterator<String> sni = seriesn.iterator();
-                                if (sni.hasNext()) {
-                                    scanDir = new File(scansDir, sni.next());
-                                } else {
-                                    scanDir = scansDir;
+                            final Set<String>                              seriesn  = Sets.filter(metadata.get(Attributes.SeriesNumber), Objects::nonNull);
+                            String seriesNum = null;
+                            if (!seriesn.isEmpty()) {
+                                if (seriesn.size() > 1) {
+                                    logger.warn("Multiple series numbers associated with seriesUID {}, using first", seriesUID);
                                 }
+                                final Iterator<String> sni = seriesn.iterator();
+                                seriesNum = sni.next();
                             }
+                            final String scanId = determineScanSubdir(seriesNum, seriesUID);
+                            scanDir = new File(scansDir, scanId);
                             for (final String tsuid : metadata.get(Attributes.TransferSyntaxUID)) {
                                 if (Decompress.needsDecompress(tsuid)) {
                                     needsDecompression = true;
@@ -296,6 +298,17 @@ public final class Restructurer extends AbstractRestructurer {
                 logger.error("metadata database close failed", e);
             }
         }
+    }
+
+    @Nonnull
+    public static String determineScanSubdir(@Nullable String seriesNum, @Nonnull String seriesUID) {
+        String scanId;
+        if (Files.isValidFilename(seriesNum)) {
+            scanId = seriesNum;
+        } else {
+            scanId = Labels.toLabelChars(seriesUID);
+        }
+        return scanId == null ? "NA" : scanId;
     }
 
 

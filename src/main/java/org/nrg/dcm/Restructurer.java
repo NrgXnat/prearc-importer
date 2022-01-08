@@ -8,9 +8,11 @@
  */
 package org.nrg.dcm;
 
-import com.google.common.base.Function;
-import com.google.common.base.Predicate;
-import com.google.common.collect.*;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.SetMultimap;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.Move;
@@ -18,13 +20,12 @@ import org.dcm4che2.data.Tag;
 import org.nrg.AbstractRestructurer;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.Utils;
+import org.nrg.dicomtools.filters.SeriesImportFilter;
 import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.framework.status.LoggerStatusReporter;
 import org.nrg.util.FileURIOpener;
 import org.nrg.xnat.Files;
 import org.nrg.xnat.Labels;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -34,6 +35,8 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.sql.SQLException;
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Converts an arbitrary directory structure of DICOM files
@@ -41,93 +44,111 @@ import java.util.*;
  *
  * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
+@Slf4j
 public final class Restructurer extends AbstractRestructurer {
-    private final static String                   MULTIPLE_FILES       = "(selected files)";
-    private final static Set<DicomAttributeIndex> patientSelectionKeys = Collections.singleton(Attributes.PatientID);
-    private final static String                   defaultSessionName   = "session";
-    private final static Set<DicomAttributeIndex> studyLabelKeys       = Collections.singleton((DicomAttributeIndex) new FixedDicomAttributeIndex(Tag.StudyID));
-    private final static Set<DicomAttributeIndex> seriesSelectionKeys  = Collections.singleton(Attributes.SeriesInstanceUID);
-    private final static Set<DicomAttributeIndex> allKeys              = Collections.unmodifiableSet(new LinkedHashSet<DicomAttributeIndex>() {{
-        add(Attributes.StudyInstanceUID);
-        addAll(patientSelectionKeys);
-        addAll(studyLabelKeys);
-        addAll(seriesSelectionKeys);
-        add(Attributes.Modality);
-        add(Attributes.SeriesNumber);
-    }});
+    private final static String                   MULTIPLE_FILES         = "(selected files)";
+    private final static String                   DEFAULT_SESSION_NAME   = "session";
+    private final static Set<DicomAttributeIndex> DEFAULT_KEYS           = Stream.of(Attributes.StudyInstanceUID, Attributes.Modality, Attributes.SeriesNumber).collect(Collectors.toSet());
+    private final static Set<DicomAttributeIndex> PATIENT_SELECTION_KEYS = Collections.singleton(Attributes.PatientID);
+    private final static Set<DicomAttributeIndex> STUDY_LABEL_KEYS       = Collections.singleton(new FixedDicomAttributeIndex(Tag.StudyID));
+    private final static Set<DicomAttributeIndex> SERIES_SELECTION_KEYS  = Stream.of(Attributes.SeriesInstanceUID, Attributes.SeriesDescription, Attributes.TransferSyntaxUID).collect(Collectors.toSet());
+    private final static Set<DicomAttributeIndex> ALL_KEYS               = Stream.of(DEFAULT_KEYS, PATIENT_SELECTION_KEYS, STUDY_LABEL_KEYS, SERIES_SELECTION_KEYS).flatMap(Collection::stream).collect(Collectors.toSet());
+    private final static Set<Integer>             ALL_KEYS_TAGS          = ALL_KEYS.stream().map(Restructurer::getAttributeTag).collect(Collectors.toSet());
+
+    private static int getAttributeTag(final DicomAttributeIndex attribute) {
+        return attribute.getPath(null)[0];
+    }
 
     private static final boolean decompressIsSupported = Decompress.isSupported();
 
-    private static final Logger logger = LoggerFactory.getLogger(Restructurer.class);
+    private final Collection<File>         incoming;
+    private final File                     destination;
+    private final List<SeriesImportFilter> filters;
+    private final Project                  project;
+    private final Set<File>                studies = new LinkedHashSet<>();
 
-    private final Collection<File> infiles;
-    private final File             outdir;
-    private final Project          project;
-    private final Set<File> studies = Sets.newLinkedHashSet();
+    @SuppressWarnings("unused")
+    public Restructurer(final Collection<File> incoming, final File destination) throws IOException {
+        this(incoming, destination, null);
+    }
 
-    public Restructurer(final Collection<File> infiles, final File outdir) throws IOException {
-        super(logger);
+    public Restructurer(final Collection<File> incoming, final File destination, final List<SeriesImportFilter> filters) throws IOException {
+        super(log);
 
         //noinspection ResultOfMethodCallIgnored
-        outdir.mkdirs();
-        if (!outdir.isDirectory()) {
-            throw new IOException(outdir + " is not a directory");
+        destination.mkdirs();
+        if (!destination.isDirectory()) {
+            throw new IOException(destination + " is not a directory");
         }
 
-        this.infiles = ImmutableSet.copyOf(infiles);
-        this.outdir = outdir;
+        this.incoming = ImmutableSet.copyOf(incoming);
+        this.destination = destination;
+        this.filters = ObjectUtils.getIfNull(filters, Collections::emptyList);
         this.project = new Project();
-        project.setBaseDir(outdir);
+        project.setBaseDir(destination);
     }
 
-    public Restructurer(final File[] infiles, final File outdir) throws IOException {
-        this(Arrays.asList(infiles), outdir);
+    @SuppressWarnings("unused")
+    public Restructurer(final File[] incoming, final File destination) throws IOException {
+        this(Arrays.asList(incoming), destination, null);
     }
 
-    public Restructurer(final File infile, final File outdir) throws IOException {
-        this(Collections.singleton(infile), outdir);
+    public Restructurer(final File incoming, final File destination) throws IOException {
+        this(Collections.singleton(incoming), destination, null);
+    }
+
+    public Restructurer(final File[] incoming, final File destination, final List<SeriesImportFilter> filters) throws IOException {
+        this(Arrays.asList(incoming), destination, filters);
+    }
+
+    @SuppressWarnings("unused")
+    public Restructurer(final File incoming, final File destination, final List<SeriesImportFilter> filters) throws IOException {
+        this(Collections.singleton(incoming), destination, filters);
     }
 
     @SuppressWarnings({"ResultOfMethodCallIgnored", "ConstantConditions"})
     public void run() {
-        if (infiles.isEmpty()) {
+        if (incoming.isEmpty()) {
             return;
         }
 
         final Object masterObj;
-        if (1 == infiles.size()) {
-            masterObj = infiles.iterator().next();
+        if (1 == incoming.size()) {
+            masterObj = incoming.iterator().next();
         } else {
             masterObj = MULTIPLE_FILES;
         }
         publishStatus(masterObj, "looking for DICOM files");
 
-        outdir.mkdirs();
+        destination.mkdirs();
 
-        // Find all DICOM files in the indir and sort them by session
+        final Set<Integer> referencedTags = filters.stream().map(SeriesImportFilter::getFilterTags).flatMap(Collection::stream).collect(Collectors.toSet());
+        final Set<Integer> additionalTags = referencedTags.isEmpty() ? Collections.emptySet() : referencedTags.stream().filter(tag -> !ALL_KEYS_TAGS.contains(tag)).collect(Collectors.toSet());
+        log.debug("Found {} DICOM tags referenced in total from the series import filters, with {} tags not already contained in the default set of keys.", referencedTags.size(), additionalTags.size());
+
+        final Set<DicomAttributeIndex> referencedAttributes = additionalTags.isEmpty() ? ALL_KEYS : Stream.concat(ALL_KEYS.stream(), additionalTags.stream().map(FixedDicomAttributeIndex::new)).collect(Collectors.toSet());
+
+        // Find all DICOM files in the incoming set and sort them by session
         // (this is almost equivalent to DICOM study, but see comments for SessionDirectoryRecordFactory)
         final DicomMetadataStore dicomMetadataStore;
         try {
-            dicomMetadataStore = EnumeratedMetadataStore.createHSQLDBBacked(allKeys, FileURIOpener.getInstance());
-            dicomMetadataStore.add(Lists.transform(Lists.newArrayList(infiles), new Function<File, URI>() {
-                @Nullable
-                @Override
-                public URI apply(@Nullable final File input) {
-                    if (input == null) {
-                        return null;
-                    }
-                    try {
-                        return DicomUtils.getQualifiedUri(input.getCanonicalPath());
-                    } catch (URISyntaxException e) {
-                        return input.toURI();
-                    } catch (IOException e) {
-                        logger.warn("An error occurred trying to get the URI of the file " + input.getAbsolutePath(), e);
-                        return null;
-                    }
+            dicomMetadataStore = EnumeratedMetadataStore.createHSQLDBBacked(referencedAttributes, FileURIOpener.getInstance());
+            dicomMetadataStore.add(incoming.stream().map(input -> {
+                if (input == null) {
+                    return null;
                 }
-            }));
+                try {
+                    return DicomUtils.getQualifiedUri(input.getCanonicalPath());
+                } catch (URISyntaxException e) {
+                    return input.toURI();
+                } catch (IOException e) {
+                    log.warn("An error occurred trying to get the URI of the file " + input.getAbsolutePath(), e);
+                    return null;
+                }
+            }).filter(Objects::nonNull).collect(Collectors.toSet()));
             publishStatus(masterObj, "found " + dicomMetadataStore.getSize() + " DICOM files");
-        } catch (IOException | SQLException e) {
+        } catch (IOException |
+                SQLException e) {
             publishFailure(masterObj, e.getMessage());
             return;
         }
@@ -146,13 +167,13 @@ public final class Restructurer extends AbstractRestructurer {
             for (final String studyUID : studyUIDs) {
                 final Map<DicomAttributeIndex, String> studySpec = Collections.singletonMap(Attributes.StudyInstanceUID, studyUID);
 
-                final Set<DicomAttributeIndex> keys = Sets.newLinkedHashSet(patientSelectionKeys);
-                keys.addAll(studyLabelKeys);
+                final Set<DicomAttributeIndex> keys = new LinkedHashSet<>(PATIENT_SELECTION_KEYS);
+                keys.addAll(STUDY_LABEL_KEYS);
                 keys.add(Attributes.Modality);
 
                 final SetMultimap<DicomAttributeIndex, String> values;
                 try {
-                    final Map<DicomAttributeIndex, ConversionFailureException> failures = Maps.newHashMap();
+                    final Map<DicomAttributeIndex, ConversionFailureException> failures = new HashMap<>();
                     values = dicomMetadataStore.getUniqueValuesGiven(studySpec, keys, failures);
                     if (!failures.isEmpty()) {
                         publishFailure(masterObj, "Skipping study " + studyUID + ": " + failures.values());
@@ -166,10 +187,10 @@ public final class Restructurer extends AbstractRestructurer {
                     continue;
                 }
 
-                final String label = buildLabel(values, patientSelectionKeys, defaultSessionName);
+                final String label = buildLabel(values);
                 publishStatus(masterObj, "found DICOM study " + label + " (" + studyUID + ")");
 
-                final File studyDir = Utils.getUnique(outdir, label);
+                final File studyDir = Utils.getUnique(destination, label);
                 studies.add(studyDir);
                 final File scansDir = new File(studyDir, SCANS_DIR);
                 scansDir.mkdirs();
@@ -181,13 +202,28 @@ public final class Restructurer extends AbstractRestructurer {
                 final Set<String> seriesUIDs;
                 try {
                     final Map<DicomAttributeIndex, ConversionFailureException> failures   = new HashMap<>();
-                    final SetMultimap<DicomAttributeIndex, String>             seriesUIDm = dicomMetadataStore.getUniqueValuesGiven(studySpec, seriesSelectionKeys, failures);
+                    final SetMultimap<DicomAttributeIndex, String>             seriesUIDm = dicomMetadataStore.getUniqueValuesGiven(studySpec, SERIES_SELECTION_KEYS, failures);
                     if (!failures.isEmpty()) {
                         publishFailure(studyDir, "unable to determine series selection keys for study " + label);
                         continue;
                     }
 
                     seriesUIDs = seriesUIDm.get(Attributes.SeriesInstanceUID);
+
+
+                    final Set<Map<String, String>> seriesAttributes = dicomMetadataStore.getUniqueCombinationsGivenValues(studySpec, referencedAttributes, failures)
+                                                                                        .stream()
+                                                                                        .map(DicomUtils.MAP_BY_ATTRIBUTE_TO_STRING_FUNCTION)
+                                                                                        .collect(Collectors.toSet());
+
+                    for (final Map<String, String> series : seriesAttributes) {
+                        if (filters.stream().anyMatch(filter -> !filter.shouldIncludeDicomObject(series))) {
+                            final String seriesInstanceUID = series.get("SeriesInstanceUID");
+                            seriesUIDs.remove(seriesInstanceUID);
+                            log.info("The series with instance UID {} matched one or more of the series import filters and is being removed from the restructuring.", seriesInstanceUID);
+                        }
+                    }
+
                     if (null == seriesUIDs) {
                         publishFailure(studyDir, "unable to determine Series Instance UIDs for study " + label);
                         continue;
@@ -202,27 +238,29 @@ public final class Restructurer extends AbstractRestructurer {
 
                 boolean needsDecompression = false;
                 for (final String seriesUID : seriesUIDs) {
-                    final Map<DicomAttributeIndex, String> seriesSpec = Maps.newHashMap(studySpec);
+                    final Map<DicomAttributeIndex, String> seriesSpec = new HashMap<>(studySpec);
                     seriesSpec.put(Attributes.SeriesInstanceUID, seriesUID);
-                    final Set<DicomAttributeIndex> seriesAttrs = ImmutableSet.of(Attributes.SeriesNumber, Attributes.TransferSyntaxUID);
 
                     final Set<URI> files;
                     final File     scanDir;
                     try {
-                        final Map<DicomAttributeIndex, ConversionFailureException> failures = Maps.newHashMap();
+                        final Map<DicomAttributeIndex, ConversionFailureException> failures = new HashMap<>();
                         files = dicomMetadataStore.getResourcesForValues(seriesSpec, failures);
                         if (failures.isEmpty()) {
-                            final SetMultimap<DicomAttributeIndex, String> metadata = dicomMetadataStore.getUniqueValuesGiven(seriesSpec, seriesAttrs, failures);
-                            final Set<String>                              seriesn  = Sets.filter(metadata.get(Attributes.SeriesNumber), Objects::nonNull);
-                            String seriesNum = null;
-                            if (!seriesn.isEmpty()) {
-                                if (seriesn.size() > 1) {
-                                    logger.warn("Multiple series numbers associated with seriesUID {}, using first", seriesUID);
+                            final SetMultimap<DicomAttributeIndex, String> metadata      = dicomMetadataStore.getUniqueValuesGiven(seriesSpec, SERIES_SELECTION_KEYS, failures);
+                            final Set<String>                              seriesNumbers = metadata.get(Attributes.SeriesNumber).stream().filter(Objects::nonNull).collect(Collectors.toSet());
+
+                            final String seriesNumber;
+                            if (!seriesNumbers.isEmpty()) {
+                                if (seriesNumbers.size() > 1) {
+                                    log.warn("Multiple series numbers associated with seriesUID {}, using first", seriesUID);
                                 }
-                                final Iterator<String> sni = seriesn.iterator();
-                                seriesNum = sni.next();
+                                seriesNumber = seriesNumbers.iterator().next();
+                            } else {
+                                seriesNumber = null;
                             }
-                            final String scanId = determineScanSubdir(seriesNum, seriesUID);
+
+                            final String scanId = determineScanSubdir(seriesNumber, seriesUID);
                             scanDir = new File(scansDir, scanId);
                             for (final String tsuid : metadata.get(Attributes.TransferSyntaxUID)) {
                                 if (Decompress.needsDecompress(tsuid)) {
@@ -276,28 +314,25 @@ public final class Restructurer extends AbstractRestructurer {
                         }
                     }
                     try {
-                        dicomMetadataStore.remove(Sets.filter(files, new Predicate<URI>() {
-                            public boolean apply(final URI uri) {
-                                return !new File(uri).exists();
-                            }
-                        }));
+                        dicomMetadataStore.remove(files.stream().filter(uri -> !new File(uri).exists()).collect(Collectors.toSet()));
                     } catch (SQLException e) {
-                        logger.warn("unable to remove some moved files from metadata store", e);
+                        log.warn("unable to remove some moved files from metadata store", e);
                     }
                 }
             }
 
             // Remove any remaining empty directory trees.
-            pruneDirectoryTree(infiles);
+            pruneDirectoryTree(incoming);
 
             publishSuccess(masterObj, "done finding DICOM");
         } finally {
             try {
                 dicomMetadataStore.close();
             } catch (IOException e) {
-                logger.error("metadata database close failed", e);
+                log.error("metadata database close failed", e);
             }
         }
+
     }
 
     @Nonnull
@@ -311,22 +346,17 @@ public final class Restructurer extends AbstractRestructurer {
         return scanId == null ? "NA" : scanId;
     }
 
-
-    private String buildLabel(final SetMultimap<DicomAttributeIndex, String> values,
-                              final Collection<DicomAttributeIndex> keys, final String defaultLabel) {
-        for (final DicomAttributeIndex key : keys) {
-            final Set<String> v = values.get(key);
-            if (null != v) {
-                final Iterator<String> i = v.iterator();
-                if (i.hasNext()) {
-                    final String s = i.next();
-                    if (null != s) {
-                        return s.replaceAll("[\\W]", "_");
-                    }
+    private String buildLabel(final SetMultimap<DicomAttributeIndex, String> attributes) {
+        for (final DicomAttributeIndex key : Restructurer.PATIENT_SELECTION_KEYS) {
+            if (attributes.containsKey(key)) {
+                final Set<String>      values = attributes.get(key);
+                final Optional<String> found  = values.stream().filter(StringUtils::isNotBlank).findFirst();
+                if (found.isPresent()) {
+                    return found.get().replaceAll("[\\W]", "_");
                 }
             }
         }
-        return defaultLabel;
+        return Restructurer.DEFAULT_SESSION_NAME;
     }
 
 
@@ -342,18 +372,17 @@ public final class Restructurer extends AbstractRestructurer {
     /**
      * Restructure the specified data.
      *
-     * @param args First argument is the pathname of the destination directory. Successive arguments are pathnames to
-     *             be restructured.
+     * @param args First argument is the pathname of the destination directory. Successive arguments are path names to be restructured.
      *
      * @throws IOException When an error occurs reading or writing data.
      */
     public static void main(final String[] args) throws IOException {
-        final File dest = new File(args[0]);
-        for (int i = 1; i < args.length; i++) {
-            final Restructurer r = new Restructurer(new File(args[i]), dest);
-            r.addStatusListener(new LoggerStatusReporter(Restructurer.class));
-            r.run();
-            System.out.println("Sessions found in " + args[i] + ": " + r.studies);
+        final File destination = new File(args[0]);
+        for (final String arg : args) {
+            final Restructurer restructurer = new Restructurer(new File(arg), destination);
+            restructurer.addStatusListener(new LoggerStatusReporter(Restructurer.class));
+            restructurer.run();
+            System.out.println("Sessions found in " + arg + ": " + restructurer.studies);
         }
     }
 }

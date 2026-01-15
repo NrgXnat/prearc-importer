@@ -13,7 +13,7 @@
     <parent>
         <groupId>org.nrg</groupId>
         <artifactId>parent</artifactId>
-        <version>1.9.4-SNAPSHOT</version>
+        <version>1.10.0-RC-SNAPSHOT</version>
     </parent>
 
     <artifactId>PrearcImporter</artifactId>
@@ -109,7 +109,7 @@
             <artifactId>ant</artifactId>
         </dependency>
         <dependency>
-            <groupId>dom4j</groupId>
+            <groupId>org.dom4j</groupId>
             <artifactId>dom4j</artifactId>
         </dependency>
         <dependency>
